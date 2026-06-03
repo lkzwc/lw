@@ -1,0 +1,114 @@
+const app = getApp()
+const api = require('../../utils/api')
+const util = require('../../utils/util')
+
+const PHASES = ['一期', '二期', '三期', '四期']
+
+Page({
+  data: {
+    statusBarHeight: 20,
+    phases: PHASES,
+    currentPhase: '一期',
+    phonebookMap: {},
+    contacts: [],
+    loading: true
+  },
+
+  onLoad: function () {
+    const sysInfo = wx.getSystemInfoSync()
+    const userPhase = app.globalData.userInfo && app.globalData.userInfo.phase
+    const currentPhase = PHASES.includes(userPhase) ? userPhase : '一期'
+
+    this.setData({
+      statusBarHeight: sysInfo.statusBarHeight,
+      currentPhase
+    })
+
+    this.loadPhonebooks()
+  },
+
+  loadPhonebooks: async function () {
+    this.setData({ loading: true })
+
+    try {
+      const list = await api.phonebook.getList(PHASES)
+      const phonebookMap = {}
+
+      list.forEach(item => {
+        if (!item.phase) return
+        phonebookMap[item.phase] = this.normalizeContacts(item)
+      })
+
+      this.setData({
+        phonebookMap,
+        contacts: phonebookMap[this.data.currentPhase] || [],
+        loading: false
+      })
+    } catch (err) {
+      console.error('加载电话本失败', err)
+      this.setData({ loading: false, contacts: [] })
+      util.showToast('电话本加载失败')
+    }
+  },
+
+  normalizeContacts: function (phonebook) {
+    const rawContacts = Array.isArray(phonebook.list) && phonebook.list.length > 0
+      ? phonebook.list
+      : (Array.isArray(phonebook.contacts) ? phonebook.contacts : [])
+
+    return rawContacts
+      .filter(item => item && item.status !== 'deleted')
+      .map((item, index) => {
+        const phones = Array.isArray(item.phones) && item.phones.length > 0
+          ? item.phones
+          : (item.phonenumber || item.phone ? [item.phonenumber || item.phone] : [])
+
+        return {
+          ...item,
+          _key: item._id || item.phonenumber || item.phone || item.name || String(index),
+          phones,
+          primaryPhone: phones[0] || '',
+          role: item.role || item.category || '',
+          note: item.note || item.description || ''
+        }
+      })
+      .filter(item => item.name && item.primaryPhone)
+      .sort((a, b) => (a.sort || 0) - (b.sort || 0))
+  },
+
+  onPhaseTap: function (e) {
+    const phase = e.currentTarget.dataset.phase
+    if (!phase || phase === this.data.currentPhase) return
+
+    this.setData({
+      currentPhase: phase,
+      contacts: this.data.phonebookMap[phase] || []
+    })
+  },
+
+  onCallTap: function (e) {
+    const phone = e.currentTarget.dataset.phone
+    if (!phone) {
+      util.showToast('暂无电话号码')
+      return
+    }
+
+    wx.makePhoneCall({
+      phoneNumber: String(phone).replace(/\s|-/g, ''),
+      fail: (err) => {
+        if (err.errMsg !== 'makePhoneCall:fail cancel' && err.errMsg !== 'makePhoneCall:fail user cancel') {
+          util.showToast('拨打失败，请手动拨打')
+        }
+      }
+    })
+  },
+
+  onBackTap: function () {
+    wx.navigateBack({
+      delta: 1,
+      fail: () => {
+        wx.switchTab({ url: '/pages/index/index' })
+      }
+    })
+  }
+})

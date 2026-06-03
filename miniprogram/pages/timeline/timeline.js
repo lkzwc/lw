@@ -2,6 +2,7 @@
 const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
+const image = require('../../utils/image')
 
 // 用户期号 → 数据库 phase 值映射
 const PHASE_MAP = { '一期': 'phase1', '二期': 'phase2', '三期': 'phase3', '四期': 'phase4' }
@@ -195,18 +196,8 @@ Page({
       const userPhase = app.globalData.userInfo?.phase
       const phase = PHASE_MAP[userPhase] || 'phase1'
 
-      // 上传图片
-      const uploadedImages = []
-      for (const img of publishForm.images) {
-        if (img.startsWith('cloud://')) {
-          uploadedImages.push(img)
-        } else {
-          const ext = img.split('.').pop()
-          const cloudPath = `timeline/${Date.now()}_${Math.random().toString(36).substr(2, 8)}.${ext}`
-          const uploadRes = await wx.cloud.uploadFile({ cloudPath, filePath: img })
-          uploadedImages.push(uploadRes.fileID)
-        }
-      }
+      // 上传图片到云存储（自动压缩 + hash 去重）
+      const uploadedImages = await image.uploadMultiple(publishForm.images, 'timeline/')
 
       await api.timeline.create({
         type: publishForm.type,

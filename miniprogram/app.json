@@ -13,6 +13,7 @@
     "pages/admin/post/post",
     "pages/admin/skill/skill",
     "pages/news/news",
+    "pages/phonebook/phonebook",
     "pages/carpool/carpool",
     "pages/activity/activity",
     "pages/activity-detail/activity-detail",

@@ -1,0 +1,110 @@
+.phonebook-page {
+  min-height: 100vh;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #F4F7FB 0%, #FFFFFF 100%);
+}
+
+.phase-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12rpx;
+  margin: 24rpx 32rpx;
+  padding: 10rpx;
+  border-radius: 20rpx;
+  background: #FFFFFF;
+  box-shadow: 0 8rpx 28rpx rgba(31, 42, 55, 0.08);
+}
+
+.phase-tab {
+  height: 68rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16rpx;
+  color: #667085;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.phase-tab.active {
+  background: var(--gradient-primary);
+  color: #FFFFFF;
+  box-shadow: 0 6rpx 18rpx rgba(74, 144, 217, 0.24);
+}
+
+.contact-list {
+  margin: 0 32rpx;
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 8rpx 28rpx rgba(31, 42, 55, 0.08);
+}
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  min-height: 104rpx;
+  padding: 0 28rpx;
+  border-bottom: 1rpx solid #EEF2F7;
+  box-sizing: border-box;
+}
+
+.contact-row:last-child {
+  border-bottom: none;
+}
+
+.contact-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #1F2A37;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contact-phone {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #4A90D9;
+  text-align: right;
+  margin-left: 24rpx;
+  flex-shrink: 0;
+}
+
+.contact-phone:active {
+  opacity: 0.6;
+}
+
+.empty-state {
+  margin: 96rpx 32rpx 0;
+  padding: 72rpx 32rpx;
+  border-radius: 20rpx;
+  background: #FFFFFF;
+  box-shadow: 0 8rpx 28rpx rgba(31, 42, 55, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.empty-icon {
+  font-size: 76rpx;
+  color: #C6D3E1;
+}
+
+.empty-title {
+  margin-top: 20rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #4B5563;
+}
+
+.empty-desc {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #98A2B3;
+}

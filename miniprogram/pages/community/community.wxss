@@ -434,6 +434,36 @@
   margin-top: 8rpx;
 }
 
+
+/* ===== 已识别标签：输入 #测试 #开发 自动提取显示 ===== */
+.detected-tags-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 12rpx;
+  padding: 14rpx 16rpx;
+  background: #F0F6FF;
+  border-radius: 12rpx;
+}
+
+.detected-tags-hint {
+  font-size: 22rpx;
+  color: #8C8C8C;
+}
+
+.detected-tag-item {
+  padding: 6rpx 18rpx;
+  background: #4A90D9;
+  border-radius: 20rpx;
+}
+
+.detected-tag-text {
+  font-size: 22rpx;
+  color: #FFFFFF;
+  font-weight: 500;
+}
+
 /* 图片上传区 */
 .publish-images {
   display: flex;

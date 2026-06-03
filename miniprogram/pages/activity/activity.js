@@ -2,6 +2,7 @@
 const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
+const image = require('../../utils/image')
 
 Page({
   data: {
@@ -400,23 +401,8 @@ Page({
       const userPhase = app.globalData.userInfo?.phase
       const userBuilding = app.globalData.userInfo?.building
 
-      // 上传图片到云存储
-      const uploadedImages = []
-      for (let i = 0; i < publishForm.images.length; i++) {
-        const filePath = publishForm.images[i]
-        if (filePath.startsWith('cloud://')) {
-          uploadedImages.push(filePath)
-        } else {
-          const ext = filePath.split('.').pop() || 'jpg'
-          const cloudPath = `activities/${Date.now()}_${i}_${Math.random().toString(36).substr(2, 6)}.${ext}`
-          try {
-            const uploadRes = await wx.cloud.uploadFile({ cloudPath, filePath })
-            uploadedImages.push(uploadRes.fileID)
-          } catch (uploadErr) {
-            console.error('上传活动图片失败', uploadErr)
-          }
-        }
-      }
+      // 上传图片到云存储（自动压缩 + hash 去重）
+      const uploadedImages = await image.uploadMultiple(publishForm.images, 'activities/')
 
       await api.activity.create({
         title: publishForm.title.trim(),

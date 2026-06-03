@@ -2,7 +2,8 @@
 const app = getApp()
 const api = require('../../utils/api')
 const util = require('../../utils/util')
-const subscribe = require('../../utils/subscribe') // 订阅消息囤票模块
+const image = require('../../utils/image')
+const subscribe = require('../../utils/subscribe')
 
 const PAGE_SIZE = 20
 
@@ -27,7 +28,9 @@ Page({
     commentLoading: false,
     commentInput: '',
     replyTo: null,
-    userAvatar: ''
+    userAvatar: '',
+    // 实时识别的标签（输入 # 自动提取，最多3个）
+    detectedTags: [],
   },
 
   onLoad: function () {
@@ -309,8 +312,6 @@ Page({
       util.showToast('评论成功')
 
       // Tier 1 囤票（必囤）：评论者为自己囤一张票
-      // 这样别人回复该评论时，才能发通知给评论者
-      // force=true 表示每次评论都弹授权窗（评论是用户明确意图，不受频率控制）
       subscribe.requestCommentReplySubscribe(true)
     } catch (err) {
       console.error('评论失败', err)
@@ -362,7 +363,6 @@ Page({
     if (index === -1) return
 
     const post = posts[index]
-    // 乐观更新：先改 UI，再请求接口
     const newIsLiked = !post.isLiked
     const newLikeCount = (post.likeCount || 0) + (newIsLiked ? 1 : -1)
     this.setData({
@@ -372,10 +372,8 @@ Page({
 
     try {
       await api.post.like(id, app.globalData.openid)
-      // Tier 2 囤票：用户点赞互动，顺带囤一张票（受频率控制）
       subscribe.requestLowFrequencySubscribe()
     } catch (err) {
-      // 接口失败则回滚
       console.error('点赞失败', err)
       this.setData({
         [`posts[${index}].isLiked`]: post.isLiked,
@@ -409,19 +407,16 @@ Page({
       publishForm: {
         content: '',
         images: []
-      }
+      },
+      detectedTags: []
     })
   },
 
   // 关闭发布弹窗
   onClosePublishDialog: function () {
-    this.setData({ showPublishDialog: false })
-  },
-
-  // 输入内容
-  onContentInput: function (e) {
     this.setData({
-      'publishForm.content': e.detail.value
+      showPublishDialog: false,
+      detectedTags: []
     })
   },
 
@@ -459,46 +454,39 @@ Page({
     wx.showLoading({ title: '发布中...' })
 
     try {
-      // 上传图片到云存储
-      const uploadedImages = []
-      for (let i = 0; i < images.length; i++) {
-        const filePath = images[i]
-        const cloudPath = `posts/${Date.now()}_${i}_${Math.random().toString(36).substr(2, 6)}.jpg`
-        try {
-          const uploadRes = await wx.cloud.uploadFile({
-            cloudPath,
-            filePath
-          })
-          uploadedImages.push(uploadRes.fileID)
-        } catch (uploadErr) {
-          console.error('上传图片失败', uploadErr)
-          // 上传失败用本地路径兜底
-          uploadedImages.push(filePath)
-        }
-      }
-
-      // 自动识别标签
-      const keyTags = [
-        { tag: '求助', keys: ['求助', '帮忙', '请问', '谁知道', '帮帮忙', '求助'] },
-        { tag: '分享', keys: ['分享', '推荐', '安利', '好物'] },
-        { tag: '活动', keys: ['活动', '聚会', '报名', '组织', '一起'] },
-        { tag: '拼车', keys: ['拼车', '顺风车', '捎一段', '顺路'] },
-        { tag: '闲置', keys: ['闲置', '转让', '二手', '出售', '免费送'] },
-        { tag: '邻里', keys: ['邻居', '小区', '物业', '楼道', '电梯'] }
-      ]
-      let autoTag = '闲聊'
       const trimmed = content.trim()
-      for (const item of keyTags) {
-        if (item.keys.some(k => trimmed.includes(k))) {
-          autoTag = item.tag
-          break
+
+      // 上传图片到云存储
+      const uploadedImages = await image.uploadMultiple(images, 'posts/')
+
+      // 从内容中自动提取 # 标签（最多3个）
+      const detectedTags = this.extractHashTags(trimmed)
+
+      let autoTag = '闲聊'
+      if (detectedTags.length > 0) {
+        autoTag = detectedTags[0]
+      } else {
+        // 兜底：关键词自动识别
+        const keyTags = [
+          { tag: '求助', keys: ['求助', '帮忙', '请问', '谁知道', '帮帮忙'] },
+          { tag: '分享', keys: ['分享', '推荐', '安利', '好物'] },
+          { tag: '活动', keys: ['活动', '聚会', '报名', '组织', '一起'] },
+          { tag: '拼车', keys: ['拼车', '顺风车', '捎一段', '顺路'] },
+          { tag: '闲置', keys: ['闲置', '转让', '二手', '出售', '免费送'] },
+          { tag: '邻里', keys: ['邻居', '小区', '物业', '楼道', '电梯'] }
+        ]
+        for (const item of keyTags) {
+          if (item.keys.some(k => trimmed.includes(k))) {
+            autoTag = item.tag
+            break
+          }
         }
       }
 
       await api.post.create({
         content: trimmed,
         tag: autoTag,
-        tags: [autoTag],
+        tags: detectedTags.length > 0 ? detectedTags : [autoTag],
         images: uploadedImages
       })
 
@@ -506,9 +494,9 @@ Page({
       util.showToast('发布成功')
       this.setData({
         showPublishDialog: false,
-        submitting: false
+        submitting: false,
+        detectedTags: []
       })
-      // 刷新列表
       this.loadPosts()
     } catch (err) {
       console.error('发布帖子失败', err)
@@ -516,6 +504,36 @@ Page({
       this.setData({ submitting: false })
       util.showToast('发布失败，请重试')
     }
+  },
+
+  // ===== # 标签自动识别 =====
+
+  /**
+   * 从内容中提取 # 标签（如 #测试 #开发）
+   * 返回去重后的标签名数组，最多3个
+   */
+  extractHashTags: function (content) {
+    const tagSet = new Set()
+    const regex = /#([^#\s]+)/g
+    let match
+    while ((match = regex.exec(content)) !== null) {
+      if (tagSet.size >= 3) break
+      tagSet.add(match[1])
+    }
+    return Array.from(tagSet)
+  },
+
+  /**
+   * 内容输入 - 实时识别 # 标签，显示在输入框下方
+   */
+  onContentInput: function (e) {
+    const content = e.detail.value
+    const detectedTags = this.extractHashTags(content)
+
+    this.setData({
+      'publishForm.content': content,
+      detectedTags
+    })
   },
 
   onShareAppMessage: function () {

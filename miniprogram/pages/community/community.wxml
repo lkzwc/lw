@@ -110,7 +110,7 @@
     <view class="publish-content-area">
       <textarea
         class="publish-textarea"
-        placeholder="分享你的生活点滴..."
+        placeholder="分享生活点滴... 输入 #标签 可自动识别（最多3个）"
         value="{{publishForm.content}}"
         bindinput="onContentInput"
         maxlength="500"
@@ -118,6 +118,14 @@
         adjust-position="{{true}}"
       ></textarea>
       <text class="form-count">{{publishForm.content.length || 0}}/500</text>
+    </view>
+
+    <!-- 已识别标签：输入 #测试 #开发 自动提取显示 -->
+    <view class="detected-tags-bar" wx:if="{{detectedTags.length > 0}}">
+      <text class="detected-tags-hint">已识别标签：</text>
+      <view class="detected-tag-item" wx:for="{{detectedTags}}" wx:key="*this">
+        <text class="detected-tag-text">#{{item}}</text>
+      </view>
     </view>
 
     <!-- 图片上传 -->

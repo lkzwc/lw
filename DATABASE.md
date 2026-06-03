@@ -112,6 +112,7 @@
 - **likes**: 仅创建者可写，所有人可读
 - **skills**: 仅创建者可写，所有人可读
 - **notices**: 仅管理员可写，所有人可读
+- **phonebooks**: 仅管理员可写，所有人可读
 
 ## 索引设置
 
@@ -156,8 +157,34 @@
 }
 ```
 
+### 9. phonebooks - 电话本
+每期一条数据，前端一次读取四期数据，切换 Tab 时直接展示对应期号。
+
+```json
+{
+  "_id": "一期电话本ID",
+  "phase": "一期",
+  "list": [
+    {
+      "name": "物业",
+      "phonenumber": "029-83584509"
+    },
+    {
+      "name": "收垃圾",
+      "phonenumber": "13149182822"
+    }
+  ],
+  "status": "active",
+  "sort": 1
+}
+```
+
 ### subscriptions 集合
 - `_openid` + `templateId` - 用于查询用户订阅状态
 
 ### notifications 集合
 - `postId` + `type` - 用于检查是否已发送首条评论通知
+
+### phonebooks 集合
+- `phase` - 用于按期号读取电话本
+- `status` + `sort` - 用于筛选有效电话本并排序

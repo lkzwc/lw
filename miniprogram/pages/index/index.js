@@ -19,7 +19,7 @@ Page({
     row1Menus: [
       { id: 'property', name: '一键物业', icon: 'icon-wuyebaoxiu' },
       { id: 'manager', name: '一键楼管', icon: 'icon-kefu' },
-      { id: 'alarm', name: '一键报警', icon: 'icon-baojing' }
+      { id: 'phonebook', name: '电话本', icon: 'icon-dianhua' }
     ],
     
     // 第二行
@@ -162,30 +162,6 @@ Page({
   onMenuTap: function (e) {
     const id = e.currentTarget.dataset.id
 
-    // 一键报警：确认后直接拨打物业安保电话
-    if (id === 'alarm') {
-      wx.showModal({
-        title: '一键报警',
-        content: '确认拨打物业安保电话 029-83584509？\n\n如遇紧急情况请直接拨打 110',
-        confirmText: '立即拨打',
-        confirmColor: '#E74C3C',
-        cancelText: '取消',
-        success: (res) => {
-          if (res.confirm) {
-            wx.makePhoneCall({
-              phoneNumber: '02983584509',
-              fail: (err) => {
-                if (err.errMsg !== 'makePhoneCall:fail cancel' && err.errMsg !== 'makePhoneCall:fail user cancel') {
-                  util.showToast('拨打失败，请手动拨打')
-                }
-              }
-            })
-          }
-        }
-      })
-      return
-    }
-
     // 一键物业：拨打物业服务电话
     if (id === 'property') {
       wx.makePhoneCall({
@@ -216,7 +192,8 @@ Page({
       'discuss': '/pages/discuss/discuss',
       'carpool': '/pages/carpool/carpool',
       'timeline': '/pages/timeline/timeline',
-      'skill': '/pages/skill-wall/skill-wall'
+      'skill': '/pages/skill-wall/skill-wall',
+      'phonebook': '/pages/phonebook/phonebook'
     }
     
     // 60秒知天下 → 新闻页（内嵌 webview）

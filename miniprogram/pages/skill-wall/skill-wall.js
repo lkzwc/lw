@@ -2,6 +2,7 @@
 const app = getApp()
 const api = require('../../utils/api')
 const util = require('../../utils/util')
+const image = require('../../utils/image')
 const config = require('../../utils/config')
 
 Page({
@@ -225,18 +226,9 @@ Page({
     })
   },
 
-  // 上传图片
+  // 上传图片（自动压缩 + hash 去重）
   uploadImage: function (tempFilePath) {
-    return new Promise((resolve, reject) => {
-      const cloudPath = `skills/${Date.now()}-${Math.random().toString(36).substr(2, 9)}.jpg`
-
-      wx.cloud.uploadFile({
-        cloudPath,
-        filePath: tempFilePath,
-        success: (res) => resolve(res.fileID),
-        fail: (err) => reject(err)
-      })
-    })
+    return image.upload(tempFilePath, 'skills/')
   },
 
   // 预览图片

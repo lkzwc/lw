@@ -678,6 +678,28 @@ const noticeApi = {
 }
 
 /**
+ * 电话本（phonebooks）
+ */
+const phonebookApi = {
+  getList: async (phases = []) => {
+    const condition = {
+      status: _.neq('deleted')
+    }
+
+    if (phases.length > 0) {
+      condition.phase = _.in(phases)
+    }
+
+    const res = await db.collection('phonebooks')
+      .where(condition)
+      .orderBy('sort', 'asc')
+      .get()
+
+    return res.data
+  }
+}
+
+/**
  * 议事厅（discussions）
  */
 const discussApi = {
@@ -886,6 +908,7 @@ module.exports = {
   skill: skillApi,
   user: userApi,
   notice: noticeApi,
+  phonebook: phonebookApi,
   discuss: discussApi,
   carpool: carpoolApi,
   activity: activityApi,

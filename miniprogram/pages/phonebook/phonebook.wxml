@@ -1,0 +1,46 @@
+<view class="phonebook-page">
+  <view class="custom-nav">
+    <view class="nav-placeholder" style="height: {{statusBarHeight || 0}}px;"></view>
+    <view class="nav-bar">
+      <view class="nav-back" bindtap="onBackTap">
+        <text class="nav-back-icon">‹</text>
+      </view>
+      <text class="nav-title">社区电话本</text>
+      <view class="nav-right"></view>
+    </view>
+  </view>
+  <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
+
+  <view class="phase-tabs">
+    <view
+      class="phase-tab {{currentPhase === item ? 'active' : ''}}"
+      wx:for="{{phases}}"
+      wx:key="*this"
+      bindtap="onPhaseTap"
+      data-phase="{{item}}"
+    >
+      <text>{{item}}</text>
+    </view>
+  </view>
+
+  <view class="contact-list" wx:if="{{contacts.length > 0}}">
+    <view
+      class="contact-row"
+      wx:for="{{contacts}}"
+      wx:key="_key"
+    >
+      <view class="contact-main">
+        <text class="contact-name">{{item.name}}</text>
+      </view>
+      <text class="contact-phone" catchtap="onCallTap" data-phone="{{item.primaryPhone}}">{{item.primaryPhone}}</text>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{!loading && contacts.length === 0}}">
+    <text class="iconfont icon-dianhua empty-icon"></text>
+    <text class="empty-title">{{currentPhase}}暂无电话</text>
+    <text class="empty-desc">请在 phonebooks 集合维护该期 list</text>
+  </view>
+
+  <loading wx:if="{{loading}}"></loading>
+</view>
