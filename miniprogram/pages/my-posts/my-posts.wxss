@@ -14,7 +14,7 @@ mp-slideview {
   margin-bottom: 24rpx;
 }
 
-/* ========== slideview 删除按钮高度跟随卡片 ========== */
+/* ========== slideview 按钮高度跟随卡片 ========== */
 .slideview-item .weui-slideview__btn__wrp {
   display: flex;
   align-items: center;
@@ -26,12 +26,18 @@ mp-slideview {
   align-items: center;
   justify-content: center;
   height: 100% !important;
+  border-radius: 0;
 }
 
-/* 技能左滑编辑按钮 */
+/* 编辑按钮 — 蓝色 */
 .slide-btn-edit {
   background: #4A90D9 !important;
   color: #FFFFFF !important;
+}
+
+/* 覆盖 skill-card 组件自身的 margin-bottom，由 slideview 间距统一控制 */
+.slideview-item .skill-card {
+  margin-bottom: 0;
 }
 
 /* ========== 帖子卡片（内联，不使用组件） ========== */

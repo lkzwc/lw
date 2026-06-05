@@ -14,6 +14,20 @@ mp-slideview {
   margin-bottom: 24rpx;
 }
 
+.slideview-item .weui-slideview__btn__wrp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slideview-item .weui-slideview__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100% !important;
+  border-radius: 0;
+}
+
 /* ========== 点赞卡片 ========== */
 .like-card {
   padding: 28rpx;

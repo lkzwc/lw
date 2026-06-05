@@ -53,7 +53,7 @@
 </view>
 
 <!-- 发布按钮 -->
-<view class="publish-btn" bindtap="onPublishTap" wx:if="{{!editMode}}">
+<view class="publish-btn" bindtap="onPublishTap">
   <text class="iconfont icon-fabuxiangmu icon-xxxl"></text>
 </view>
 
@@ -66,9 +66,9 @@
   bindclose="onClosePublishDialog"
 >
   <view slot="title" class="dialog-title-row">
-    <text class="dialog-title">{{editMode ? '编辑技能' : '发布技能'}}</text>
+    <text class="dialog-title">发布技能</text>
     <view class="dialog-submit-btn {{canSubmit ? '' : 'disabled'}}" bindtap="onSubmit">
-      <text>{{submitting ? (editMode ? '保存中' : '发布中') : (editMode ? '保存' : '发布')}}</text>
+      <text>{{submitting ? '发布中' : '发布'}}</text>
     </view>
   </view>
   <view slot="desc" class="dialog-body">

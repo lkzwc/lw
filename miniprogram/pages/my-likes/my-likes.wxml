@@ -15,7 +15,7 @@
 
   <!-- 帖子列表 -->
   <view class="items-list">
-    <mp-slideview wx:for="{{posts}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}">
+    <mp-slideview wx:for="{{posts}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" ext-class="slideview-item">
       <view class="like-card" bindtap="onItemTap" data-id="{{item._id}}">
         <!-- 用户信息 -->
         <view class="post-header">

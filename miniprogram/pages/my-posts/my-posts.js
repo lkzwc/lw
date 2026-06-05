@@ -169,10 +169,10 @@ Page({
   onSlideButtonTap: function (e) {
     const { index, id, type } = e.currentTarget.dataset
 
-    // 技能左滑：0=编辑 1=删除
+    // 技能左滑：0=编辑（跳转到详情页使用内联弹窗） 1=删除
     if (type === 'skill' && index === 0) {
       wx.navigateTo({
-        url: `/pages/skill-wall/skill-wall?editId=${id}`
+        url: `/pages/skill-detail/skill-detail?id=${id}`
       })
       return
     }

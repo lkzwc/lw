@@ -3,6 +3,7 @@ const app = getApp()
 const api = require('../../utils/api')
 const util = require('../../utils/util')
 const config = require('../../utils/config')
+const image = require('../../utils/image')
 
 Page({
   data: {
@@ -13,7 +14,18 @@ Page({
     loading: true,
     isLiked: false,
     liking: false,
-    isCreator: false
+    isCreator: false,
+    // 编辑弹窗（复用 mp-half-screen-dialog）
+    showEditDialog: false,
+    editTitle: '',
+    editCategory: '',
+    editDescription: '',
+    editPrice: '',
+    editPhone: '',
+    editImages: [],
+    editCanSubmit: false,
+    editSubmitting: false,
+    categories: config.skillCategories
   },
 
   onLoad: function (options) {
@@ -23,13 +35,6 @@ Page({
     if (options.id) {
       this.setData({ skillId: options.id })
       this.loadSkillDetail(options.id)
-    }
-  },
-
-  onShow: function () {
-    // 从编辑页返回时刷新
-    if (this.data.skillId && this.data.skill) {
-      this.loadSkillDetail(this.data.skillId)
     }
   },
 
@@ -133,9 +138,116 @@ Page({
   // ========== 编辑技能 ==========
 
   onEditTap: function () {
-    wx.navigateTo({
-      url: `/pages/skill-wall/skill-wall?editId=${this.data.skillId}`
+    const skill = this.data.skill
+    if (!skill) return
+
+    this.setData({
+      showEditDialog: true,
+      editTitle: skill.title || '',
+      editCategory: skill.category || '',
+      editDescription: skill.description || '',
+      editPrice: skill.price || '',
+      editPhone: skill.phone || '',
+      editImages: skill.images || [],
+      editCanSubmit: true,
+      editSubmitting: false
     })
+  },
+
+  onCloseEditDialog: function () {
+    this.setData({ showEditDialog: false })
+  },
+
+  onEditTitleInput: function (e) {
+    this.setData({ editTitle: e.detail.value }, this._checkEditCanSubmit)
+  },
+
+  onSelectEditCategory: function (e) {
+    this.setData({ editCategory: e.currentTarget.dataset.id }, this._checkEditCanSubmit)
+  },
+
+  onEditDescInput: function (e) {
+    this.setData({ editDescription: e.detail.value })
+  },
+
+  onEditPriceInput: function (e) {
+    this.setData({ editPrice: e.detail.value })
+  },
+
+  onEditPhoneInput: function (e) {
+    this.setData({ editPhone: e.detail.value }, this._checkEditCanSubmit)
+  },
+
+  _checkEditCanSubmit: function () {
+    const { editTitle, editCategory, editPhone } = this.data
+    this.setData({ editCanSubmit: editTitle.trim() && editCategory && editPhone.length === 11 })
+  },
+
+  onEditChooseImage: function () {
+    const currentCount = this.data.editImages.length
+    wx.chooseMedia({
+      count: 6 - currentCount,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: async (res) => {
+        const tempFiles = res.tempFiles.map(f => f.tempFilePath)
+        util.showLoading('上传中...')
+        try {
+          const cloudPaths = await Promise.all(tempFiles.map(p => image.upload(p, 'skills/')))
+          this.setData({ editImages: [...this.data.editImages, ...cloudPaths] })
+        } catch (err) {
+          util.showToast('上传失败')
+        } finally {
+          util.hideLoading()
+        }
+      }
+    })
+  },
+
+  onEditDeleteImage: function (e) {
+    const idx = e.currentTarget.dataset.index
+    const images = this.data.editImages.filter((_, i) => i !== idx)
+    this.setData({ editImages: images })
+  },
+
+  onEditPreviewImage: function (e) {
+    util.previewImage(this.data.editImages, e.currentTarget.dataset.url)
+  },
+
+  onEditSubmit: async function () {
+    if (this.data.editSubmitting) return
+    const { editTitle, editCategory, editPhone } = this.data
+    if (!editTitle.trim()) { util.showToast('请输入标题'); return }
+    if (!editCategory) { util.showToast('请选择分类'); return }
+    if (editPhone.length !== 11) { util.showToast('请输入11位手机号'); return }
+
+    const phoneReg = /^1[3-9]\d{9}$/
+    if (!phoneReg.test(editPhone)) { util.showToast('请输入正确的手机号'); return }
+
+    this.setData({ editSubmitting: true })
+    util.showLoading('保存中...')
+
+    try {
+      await api.skill.update(this.data.skillId, {
+        title: editTitle.trim(),
+        category: editCategory,
+        description: (editDescription || '').trim(),
+        price: (editPrice || '').trim(),
+        phone: editPhone,
+        images: this.data.editImages || []
+      })
+
+      util.hideLoading()
+      util.showToast('保存成功')
+      this.setData({ showEditDialog: false })
+      this.loadSkillDetail(this.data.skillId)
+    } catch (err) {
+      util.hideLoading()
+      console.error('保存技能失败', err)
+      util.showToast('保存失败')
+    } finally {
+      this.setData({ editSubmitting: false })
+    }
   },
 
   // 分享

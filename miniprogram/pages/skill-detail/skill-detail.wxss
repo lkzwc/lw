@@ -293,6 +293,117 @@
   color: #4A90D9;
 }
 
+/* ========== 编辑弹窗表单 ========== */
+.dialog-body {
+  padding: 8rpx 16rpx 0;
+  overflow-x: hidden;
+}
+
+.form-section {
+  margin-bottom: 16rpx;
+}
+
+.form-input {
+  width: 100%;
+  padding: 16rpx;
+  background-color: #FFFFFF;
+  border: 2rpx solid #E0E4EA;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  box-sizing: border-box;
+  min-height: 80rpx;
+  line-height: 1.4;
+}
+
+.form-textarea {
+  width: 100%;
+  min-height: 120rpx;
+  padding: 16rpx;
+  background-color: #FFFFFF;
+  border: 2rpx solid #E0E4EA;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  box-sizing: border-box;
+}
+
+.category-select {
+  white-space: nowrap;
+}
+
+.category-option {
+  display: inline-flex;
+  align-items: center;
+  padding: 12rpx 20rpx;
+  margin-right: 10rpx;
+  background-color: #f5f7fa;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  color: #666;
+}
+
+.category-option.selected {
+  background: var(--gradient-primary);
+  color: #FFFFFF;
+}
+
+.image-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.image-item {
+  position: relative;
+  width: 100rpx;
+  height: 100rpx;
+}
+
+.image-item image {
+  width: 100%;
+  height: 100%;
+  border-radius: 8rpx;
+  object-fit: cover;
+}
+
+.delete-btn {
+  position: absolute;
+  top: -6rpx;
+  right: -6rpx;
+  width: 28rpx;
+  height: 28rpx;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18rpx;
+}
+
+.image-add {
+  width: 100rpx;
+  height: 100rpx;
+  background-color: #f5f7fa;
+  border-radius: 8rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx dashed #ddd;
+}
+
+.add-icon {
+  font-size: 32rpx;
+  color: #999;
+}
+
+.add-text {
+  font-size: 18rpx;
+  color: #999;
+  margin-top: 4rpx;
+}
+
 /* 加载状态 */
 .loading-overlay {
   position: fixed;
