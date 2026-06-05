@@ -16,7 +16,11 @@ Page({
     hasMore: true,
     loading: true,
     loadingMore: false,
-    slideButtons: [{ text: '删除', type: 'warn' }]
+    slideButtons: [{ text: '删除', type: 'warn' }],
+    skillSlideButtons: [
+      { text: '编辑', type: 'default', className: 'slide-btn-edit' },
+      { text: '删除', type: 'warn', className: 'slide-btn-delete' }
+    ]
   },
 
   onLoad: function (options) {
@@ -164,6 +168,15 @@ Page({
 
   onSlideButtonTap: function (e) {
     const { index, id, type } = e.currentTarget.dataset
+
+    // 技能左滑：0=编辑 1=删除
+    if (type === 'skill' && index === 0) {
+      wx.navigateTo({
+        url: `/pages/skill-wall/skill-wall?editId=${id}`
+      })
+      return
+    }
+
     const typeNameMap = { post: '帖子', skill: '技能', carpool: '路线' }
     const typeName = typeNameMap[type] || '帖子'
 

@@ -28,6 +28,12 @@ mp-slideview {
   height: 100% !important;
 }
 
+/* 技能左滑编辑按钮 */
+.slide-btn-edit {
+  background: #4A90D9 !important;
+  color: #FFFFFF !important;
+}
+
 /* ========== 帖子卡片（内联，不使用组件） ========== */
 .post-card {
   padding: 28rpx;

@@ -43,6 +43,7 @@ Page({
       }
       const statusMap = {
         pending: '待处理',
+        active: '待处理',   // 兼容旧数据
         processing: '处理中',
         resolved: '已解决'
       }
@@ -54,7 +55,7 @@ Page({
         desc: raw.desc || '',
         typeLabel: typeMap[raw.type] || '',
         statusText: statusMap[raw.status] || '',
-        status: raw.status || 'pending',
+        status: raw.status === 'active' ? 'pending' : (raw.status || 'pending'),
         timeStr: util.formatRelativeTime(raw.createTime),
         images: raw.images || []
       }

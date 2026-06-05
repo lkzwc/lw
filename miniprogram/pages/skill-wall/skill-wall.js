@@ -15,6 +15,9 @@ Page({
     hasMore: true,
     loading: true,
     loadingMore: false,
+    // 编辑模式
+    editMode: false,
+    editId: '',
     // 发布弹窗
     showPublishDialog: false,
     title: '',
@@ -27,10 +30,16 @@ Page({
     submitting: false
   },
 
-  onLoad: function () {
+  onLoad: function (options) {
     const sysInfo = wx.getSystemInfoSync()
     this.setData({ statusBarHeight: sysInfo.statusBarHeight })
-    this.loadSkills()
+
+    if (options.editId) {
+      this.setData({ editMode: true, editId: options.editId })
+      this.loadSkillForEdit(options.editId)
+    } else {
+      this.loadSkills()
+    }
   },
 
   onShow: function () {
@@ -114,6 +123,38 @@ Page({
     }
   },
 
+  // 加载技能数据用于编辑
+  loadSkillForEdit: async function (editId) {
+    this.setData({ loading: true })
+    try {
+      const skill = await api.skill.getDetail(editId)
+
+      // 验证是否创建者
+      if (skill._openid !== app.globalData.openid) {
+        util.showToast('无权编辑')
+        wx.navigateBack()
+        return
+      }
+
+      this.setData({
+        showPublishDialog: true,
+        title: skill.title || '',
+        category: skill.category || '',
+        description: skill.description || '',
+        price: skill.price || '',
+        phone: skill.phone || '',
+        images: skill.images || [],
+        canSubmit: true,
+        loading: false
+      })
+    } catch (err) {
+      console.error('加载技能失败', err)
+      this.setData({ loading: false })
+      util.showToast('加载失败')
+      wx.navigateBack()
+    }
+  },
+
   // 获取分类名称
   getCategoryName: function (categoryId) {
     const category = this.data.categories.find(c => c.id === categoryId)
@@ -165,6 +206,10 @@ Page({
   // 关闭发布弹窗
   onClosePublishDialog: function () {
     this.setData({ showPublishDialog: false })
+    if (this.data.editMode) {
+      this.setData({ editMode: false, editId: '' })
+      wx.navigateBack()
+    }
   },
 
   // 技能标题输入
@@ -244,7 +289,7 @@ Page({
     this.setData({ images })
   },
 
-  // 发布
+  // 提交（新增/编辑）
   onSubmit: async function () {
     if (this.data.submitting) return
     if (!this.data.canSubmit) {
@@ -267,7 +312,8 @@ Page({
     }
 
     this.setData({ submitting: true })
-    util.showLoading('发布中...')
+    const isEdit = this.data.editMode
+    util.showLoading(isEdit ? '保存中...' : '发布中...')
 
     try {
       const skillData = {
@@ -279,13 +325,19 @@ Page({
         images: this.data.images || []
       }
 
-      const id = await api.skill.create(skillData)
+      if (isEdit) {
+        await api.skill.update(this.data.editId, skillData)
+      } else {
+        await api.skill.create(skillData)
+      }
 
       util.hideLoading()
-      util.showToast('发布成功')
+      util.showToast(isEdit ? '保存成功' : '发布成功')
 
       this.setData({
         showPublishDialog: false,
+        editMode: false,
+        editId: '',
         currentCategory: '',
         keyword: '',
         title: '',
@@ -301,10 +353,17 @@ Page({
       setTimeout(() => {
         this.loadSkills()
       }, 500)
+
+      // 编辑模式下返回列表
+      if (isEdit) {
+        setTimeout(() => {
+          wx.navigateBack()
+        }, 300)
+      }
     } catch (err) {
-      console.error('[发布技能] 失败，完整错误:', JSON.stringify(err), err)
+      console.error(isEdit ? '[编辑技能] 失败' : '[发布技能] 失败', JSON.stringify(err), err)
       util.hideLoading()
-      const msg = err.errMsg || err.message || (typeof err === 'string' ? err : '发布失败，请重试')
+      const msg = err.errMsg || err.message || (typeof err === 'string' ? err : '操作失败，请重试')
       util.showToast(msg)
     } finally {
       this.setData({ submitting: false })

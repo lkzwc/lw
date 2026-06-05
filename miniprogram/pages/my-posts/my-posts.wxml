@@ -46,7 +46,7 @@
 
   <!-- 技能列表 -->
   <view class="items-list" wx:if="{{type === 'skill'}}">
-    <mp-slideview wx:for="{{skills}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" data-type="skill" ext-class="slideview-item">
+    <mp-slideview wx:for="{{skills}}" wx:key="_id" show="{{false}}" buttons="{{skillSlideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" data-type="skill" ext-class="slideview-item">
       <skill-card skill="{{item}}" bindtap="onItemTap" data-id="{{item._id}}" data-type="skill"></skill-card>
     </mp-slideview>
 

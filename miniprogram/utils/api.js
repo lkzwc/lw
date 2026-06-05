@@ -949,7 +949,7 @@ const timelineApi = {
         data: {
           ...data,
           userInfo: { nickName: userInfo.nickName || '邻居', avatarUrl: userInfo.avatarUrl || '' },
-          status: 'active',
+          status: 'pending',
           comments: [],
           commentCount: 0,
           createTime: db.serverDate(),
