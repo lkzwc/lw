@@ -10,7 +10,7 @@ Page({
     totalCount: 0,
     homeCount: 0,
     loading: true,
-    showModal: false,
+    showDialog: false,
     editId: '',
     slideButtons: [
       { text: '首页', type: 'default', className: 'slide-btn-home' },
@@ -107,7 +107,7 @@ Page({
       const categoryIndex = this.data.categories.indexOf(skill.category)
       
       this.setData({
-        showModal: true,
+        showDialog: true,
         editId: id,
         categoryIndex: categoryIndex >= 0 ? categoryIndex : 0,
         formData: {
@@ -160,7 +160,7 @@ Page({
 
   // 删除技能
   _deleteSkill: function (id, index) {
-    wx.showModal({
+    wx.showDialog({
       title: '确认删除',
       content: '删除后无法恢复，确定要删除这条技能吗？',
       confirmColor: '#FF4D4F',
@@ -185,8 +185,8 @@ Page({
   },
 
   // 关闭弹窗
-  onCloseModal: function () {
-    this.setData({ showModal: false })
+  onCloseDialog: function () {
+    this.setData({ showDialog: false })
   },
 
   // 输入标题
@@ -264,7 +264,7 @@ Page({
       
       util.hideLoading()
       util.showToast('保存成功')
-      this.onCloseModal()
+      this.onCloseDialog()
       this.loadSkills()
     } catch (err) {
       console.error('保存失败', err)

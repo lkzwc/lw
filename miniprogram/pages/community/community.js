@@ -46,7 +46,8 @@ Page({
 
   // 同步计算属性（WXML 不支持三元表达式的属性访问，需预计算）
   _updateComputed: function (extra) {
-    const { searchMode, posts, searchPosts, hasMore, searchHasMore } = this.data
+    const merged = { ...this.data, ...extra }
+    const { searchMode, posts, searchPosts, hasMore, searchHasMore } = merged
     const list = searchMode ? searchPosts : posts
     return {
       currentListEmpty: list.length === 0,

@@ -110,7 +110,7 @@
   </view>
 
   <!-- 活动日历（Apple风格） -->
-  <view class="section-card">
+  <view class="section-card" wx:if="{{activities.length > 0}}">
     <view class="section-header">
       <view class="section-title-wrap">
         <text class="iconfont icon-jiduhuodong icon-md section-title-icon"></text>

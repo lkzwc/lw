@@ -15,7 +15,7 @@
 
   <!-- 帖子列表 -->
   <view class="items-list" wx:if="{{type === 'post'}}">
-    <mp-slideview wx:for="{{posts}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" data-type="post">
+    <mp-slideview wx:for="{{posts}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" data-type="post" ext-class="slideview-item">
       <view class="post-card" bindtap="onItemTap" data-id="{{item._id}}" data-type="post">
         <!-- 用户信息 -->
         <view class="post-header">
@@ -60,7 +60,7 @@
 
   <!-- 拼车列表 -->
   <view class="items-list" wx:if="{{type === 'carpool'}}">
-    <mp-slideview wx:for="{{carpools}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" data-type="carpool">
+    <mp-slideview wx:for="{{carpools}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" data-type="carpool" ext-class="slideview-item">
       <view class="carpool-card" bindtap="onItemTap" data-id="{{item._id}}" data-type="carpool">
         <view class="carpool-route">
           <view class="route-point">

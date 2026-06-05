@@ -6,6 +6,7 @@ const util = require('../../utils/util')
 Page({
   data: {
     statusBarHeight: 20,
+    id: '',
     notice: null,
     renderedContent: [],
     loading: true
@@ -16,6 +17,7 @@ Page({
     this.setData({ statusBarHeight: sysInfo.statusBarHeight })
 
     if (options.id) {
+      this.setData({ id: options.id })
       this.loadNotice(options.id)
     }
   },
@@ -206,5 +208,13 @@ Page({
       delta: 1,
       fail: () => { wx.switchTab({ url: '/pages/index/index' }) }
     })
+  },
+
+  onShareAppMessage: function () {
+    const notice = this.data.notice
+    return {
+      title: notice ? notice.title : '社区公告',
+      path: `/pages/notice-detail/notice-detail?id=${this.data.id}`
+    }
   }
 })

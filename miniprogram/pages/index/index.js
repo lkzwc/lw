@@ -52,6 +52,12 @@ Page({
     }
   },
 
+  onPullDownRefresh: function () {
+    this.loadData()
+    // 给 500ms 让数据加载完成后再停止刷新动画
+    setTimeout(() => { wx.stopPullDownRefresh() }, 500)
+  },
+
   // 加载数据
   loadData: function () {
     this.loadNotices()

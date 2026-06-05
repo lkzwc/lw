@@ -110,5 +110,12 @@ Page({
         wx.switchTab({ url: '/pages/index/index' })
       }
     })
+  },
+
+  onShareAppMessage: function () {
+    return {
+      title: '高科麓湾社区电话本',
+      path: `/pages/phonebook/phonebook`
+    }
   }
 })

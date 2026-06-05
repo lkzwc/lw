@@ -28,7 +28,7 @@
     <view class="category-list">
       <view class="category-item {{currentCategory === '' ? 'active' : ''}}" bindtap="onCategoryTap" data-category="">全部</view>
       <view class="category-item {{currentCategory === item.id ? 'active' : ''}}" wx:for="{{categories}}" wx:key="id" bindtap="onCategoryTap" data-category="{{item.id}}">
-        <text class="category-icon">{{item.icon}}</text>
+        <text class="iconfont {{item.iconClass}} category-icon"></text>
         <text>{{item.name}}</text>
       </view>
     </view>
@@ -81,7 +81,7 @@
     <view class="form-section">
       <scroll-view class="category-select" scroll-x enable-flex>
         <view class="category-option {{category === item.id ? 'selected' : ''}}" wx:for="{{categories}}" wx:key="id" bindtap="onSelectCategory" data-id="{{item.id}}">
-          <text class="category-icon">{{item.icon}}</text>
+          <text class="iconfont {{item.iconClass}} category-icon"></text>
           <text>{{item.name}}</text>
         </view>
       </scroll-view>

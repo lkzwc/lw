@@ -338,127 +338,86 @@
   color: #BBB;
 }
 
-/* ==================== Modal ==================== */
-.modal-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  z-index: 1000;
+/* ==================== Dialog Form ==================== */
+.dialog-body {
+  padding: 8rpx 16rpx 0;
+  overflow-x: hidden;
 }
 
-.modal-container {
-  width: 100%;
-  max-height: 88vh;
-  background: #FFFFFF;
-  border-radius: 32rpx 32rpx 0 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Modal Header */
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 32rpx 32rpx 24rpx;
-  border-bottom: 1rpx solid #F0F0F5;
-  flex-shrink: 0;
-}
-
-.modal-title {
-  font-size: 34rpx;
-  font-weight: 600;
-  color: #1A1A2E;
-}
-
-.modal-close-btn {
-  width: 56rpx;
-  height: 56rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #F2F4F8;
-  border-radius: 50%;
-}
-
-.modal-close-icon {
-  font-size: 36rpx;
-  color: #999;
-  line-height: 1;
-  margin-top: -2rpx;
-}
-
-/* Modal Body */
-.modal-body {
-  flex: 1;
-  padding: 28rpx 32rpx;
-  max-height: 60vh;
-}
-
-/* Form */
-.form-group {
-  margin-bottom: 28rpx;
-}
-
-.form-group-last {
+.form-section {
   margin-bottom: 16rpx;
 }
 
-.form-label {
-  display: block;
-  font-size: 26rpx;
-  font-weight: 500;
-  color: #6B7280;
-  margin-bottom: 12rpx;
-}
-
-.form-label-inline {
-  font-size: 28rpx;
-  font-weight: 500;
-  color: #1A1A2E;
-}
-
-.form-placeholder {
-  color: #C8C8D0;
-  font-size: 28rpx;
-}
-
-/* Input */
-.form-input-wrap {
-  background: #F7F8FA;
-  border-radius: 14rpx;
-  border: 2rpx solid transparent;
-  transition: border-color 0.2s;
-}
-
-.form-input-wrap:focus-within {
-  border-color: #4A90D9;
-}
-
-.form-input {
+.form-section .form-input {
   width: 100%;
-  height: 84rpx;
-  padding: 0 24rpx;
+  padding: 16rpx;
+  background-color: #FFFFFF;
+  border: 2rpx solid #E0E4EA;
+  border-radius: 12rpx;
   font-size: 28rpx;
-  color: #1A1A2E;
   box-sizing: border-box;
+  min-height: 80rpx;
+  line-height: 1.4;
+}
+
+.form-section .form-textarea {
+  width: 100%;
+  min-height: 120rpx;
+  padding: 16rpx;
+  background-color: #FFFFFF;
+  border: 2rpx solid #E0E4EA;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  box-sizing: border-box;
+}
+
+.form-section .form-picker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 80rpx;
+  padding: 0 16rpx;
+  background: #FFFFFF;
+  border: 2rpx solid #E0E4EA;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  box-sizing: border-box;
+}
+
+.form-section .form-picker .placeholder {
+  color: #C0C0C0;
+}
+
+.form-section .picker-arrow {
+  color: #999;
+  font-size: 32rpx;
+}
+
+/* Inline row */
+.form-row-inline {
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+}
+
+.form-input-wrap {
+  background: #FFFFFF;
+  border: 2rpx solid #E0E4EA;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
 }
 
 .form-input-flex {
   flex: 1;
-  display: flex;
-  align-items: center;
 }
 
 .form-input-prefix {
   font-size: 30rpx;
   font-weight: 600;
   color: #FF6B00;
-  padding-left: 24rpx;
+  padding-left: 16rpx;
   flex-shrink: 0;
 }
 
@@ -471,64 +430,15 @@
   flex-shrink: 0;
 }
 
-/* Inline row */
-.form-row-inline {
-  display: flex;
-  gap: 16rpx;
-  align-items: center;
-}
-
-/* Textarea */
-.form-textarea-wrap {
-  background: #F7F8FA;
-  border-radius: 14rpx;
-  border: 2rpx solid transparent;
-}
-
-.form-textarea {
-  width: 100%;
-  min-height: 140rpx;
-  padding: 20rpx 24rpx;
-  font-size: 28rpx;
-  color: #1A1A2E;
-  box-sizing: border-box;
-  line-height: 1.6;
-}
-
-/* Picker */
-.form-picker-wrap {
+/* Switch section */
+.form-switch-section {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #F7F8FA;
-  border-radius: 14rpx;
-  height: 84rpx;
-  padding: 0 24rpx;
-}
-
-.form-picker-text {
-  font-size: 28rpx;
-  color: #1A1A2E;
-}
-
-.form-picker-placeholder {
-  color: #C8C8D0;
-}
-
-.form-picker-arrow {
-  font-size: 32rpx;
-  color: #B0B0B0;
-  transform: rotate(0deg);
-}
-
-/* Switch row */
-.form-switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #F7F8FA;
-  border-radius: 14rpx;
-  padding: 20rpx 24rpx;
+  background: #FFFFFF;
+  border: 2rpx solid #E0E4EA;
+  border-radius: 12rpx;
+  padding: 16rpx;
 }
 
 .form-switch-info {
@@ -537,46 +447,15 @@
   gap: 6rpx;
 }
 
+.form-label-inline {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1A1A2E;
+}
+
 .form-hint {
   font-size: 22rpx;
   color: #B0B0B0;
-}
-
-/* Modal Footer */
-.modal-footer {
-  display: flex;
-  gap: 20rpx;
-  padding: 20rpx 32rpx;
-  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid #F0F0F5;
-  flex-shrink: 0;
-}
-
-.modal-btn {
-  flex: 1;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 30rpx;
-  border-radius: 14rpx;
-  border: none;
-  font-weight: 500;
-}
-
-.modal-btn::after {
-  border: none;
-}
-
-.modal-btn-cancel {
-  background: #F2F4F8;
-  color: #666;
-}
-
-.modal-btn-save {
-  background: linear-gradient(135deg, #4A90D9 0%, #357ABD 100%);
-  color: #FFFFFF;
-  box-shadow: 0 6rpx 20rpx rgba(74, 144, 217, 0.3);
 }
 
 /* ==================== Loading Overlay ==================== */
