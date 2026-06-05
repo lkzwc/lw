@@ -273,8 +273,8 @@ Page({
     wx.hideTabBar()
     this.loadComments(id)
 
-    // Tier 2 囤票：用户点击帖子查看评论，顺带囤一张票（受频率控制）
-    subscribe.requestLowFrequencySubscribe()
+    // 囤票：用户点击帖子查看评论，顺带请求订阅授权
+    subscribe.requestSubscribe()
   },
 
   // 点击评论按钮（与点击帖子卡片一样效果，catchtap 避免冒泡）
@@ -297,8 +297,8 @@ Page({
     wx.hideTabBar()
     this.loadComments(id)
 
-    // Tier 2 囤票：用户点击评论按钮，顺带囤一张票（受频率控制）
-    subscribe.requestLowFrequencySubscribe()
+    // 囤票：用户点击评论按钮，顺带请求订阅授权
+    subscribe.requestSubscribe()
   },
 
   // 加载帖子评论（内嵌在 posts.comments 数组中）
@@ -415,8 +415,8 @@ Page({
       await api.comment.create(commentData)
       util.showToast('评论成功')
 
-      // Tier 1 囤票（必囤）：评论者为自己囤一张票
-      subscribe.requestCommentReplySubscribe(true)
+      // 囤票：评论者为自己囤一张票，别人回复时才能收到通知
+      subscribe.requestSubscribe()
     } catch (err) {
       console.error('评论失败', err)
       // 回滚
@@ -476,7 +476,7 @@ Page({
         [`${listKey}[${index}].isLiked`]: result.isLiked,
         [`${listKey}[${index}].likeCount`]: result.likeCount
       })
-      subscribe.requestLowFrequencySubscribe()
+      subscribe.requestSubscribe()
     } catch (err) {
       console.error('点赞失败', err)
       this.setData({

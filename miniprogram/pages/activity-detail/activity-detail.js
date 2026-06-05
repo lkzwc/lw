@@ -119,10 +119,8 @@ Page({
         })
         util.showToast('报名成功')
 
-        // Tier 1 囤票（必囤）：报名成功后请求订阅授权
-        // 一次弹窗囤活动提醒+评论回复两张票
-        // force=true 表示每次报名都弹授权窗（报名是用户明确意图，不受频率控制）
-        subscribe.requestActivityReminderSubscribe(true)
+        // 囤票：报名成功后请求所有模板订阅授权
+        subscribe.requestSubscribe()
       }
     } catch (err) {
       console.error('操作失败', err)

@@ -54,11 +54,10 @@ Page({
         loading: false
       })
 
-      // 关键修复：帖子作者打开自己帖子 → 请求订阅授权
+      // 帖子作者打开自己帖子 → 请求订阅授权
       // 这样后续有人评论时，作者才能收到通知
-      // 使用公共囤票模块，force=true（帖子作者打开是明确意图，不受频率控制）
       if (isOwner && app.globalData.isLoggedIn) {
-        subscribe.requestCommentReplySubscribe(true)
+        subscribe.requestSubscribe()
       }
     } catch (err) {
       console.error('加载帖子详情失败', err)
@@ -138,8 +137,8 @@ Page({
         isLiked: result.isLiked,
         'post.likeCount': result.likeCount
       })
-      // Tier 2 囤票：用户点赞互动，顺带囤一张票（受频率控制）
-      subscribe.requestLowFrequencySubscribe()
+      // 囤票：用户点赞互动，顺带请求订阅授权
+      subscribe.requestSubscribe()
     } catch (err) {
       console.error('点赞失败', err)
       util.showToast('操作失败')
@@ -267,10 +266,8 @@ Page({
         this.sendReplyToCommentNotification(content)
       }
 
-      // Tier 1 囤票（必囤）：评论者为自己囤一张票
-      // 这样别人回复该评论时，才能发通知给评论者
-      // force=true 表示每次评论都弹授权窗（评论是用户明确意图，不受频率控制）
-      subscribe.requestCommentReplySubscribe(true)
+      // 囤票：评论者为自己囤一张票，别人回复时才能收到通知
+      subscribe.requestSubscribe()
 
       // 清空输入
       this.setData({
