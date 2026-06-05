@@ -2,17 +2,22 @@
 const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
+const weather = require('../../utils/weather')
 
 Page({
   data: {
     hasNotify: false,
     
-    // 天气信息
+    // 天气信息（默认值，加载后会被真实数据覆盖）
     weather: {
-      icon: '☀️',
-      temp: 28,
-      desc: '晴',
-      airQuality: '优'
+      icon: '🌡️',
+      temp: '--',
+      desc: '加载中',
+      feelsLike: '--',
+      humidity: '--',
+      windDir: '',
+      high: '--',
+      low: '--'
     },
     
     // 第一行：三个一键
@@ -60,9 +65,21 @@ Page({
 
   // 加载数据
   loadData: function () {
+    this.loadWeather()
     this.loadNotices()
     this.loadSkills()
     this.loadActivities()
+  },
+
+  // 加载天气
+  loadWeather: async function () {
+    try {
+      const data = await weather.getWeather()
+      this.setData({ weather: data })
+    } catch (err) {
+      console.error('加载天气失败', err)
+      // 保持默认数据不变
+    }
   },
 
   // 加载公告

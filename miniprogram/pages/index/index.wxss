@@ -66,7 +66,7 @@ page {
 .weather-card {
   display: inline-flex;
   align-items: center;
-  width: 50%;
+  width: 70%;
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -80,6 +80,7 @@ page {
   margin-right: 24rpx;
   padding-right: 24rpx;
   border-right: 1rpx solid rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
 }
 
 .weather-icon {
@@ -107,6 +108,13 @@ page {
 .weather-detail {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+.weather-desc-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
 .weather-desc {
@@ -115,10 +123,21 @@ page {
   font-weight: 500;
 }
 
-.weather-air {
+.weather-range {
   font-size: 22rpx;
-  color: #52C41A;
+  color: #888;
+}
+
+.weather-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
   margin-top: 4rpx;
+}
+
+.weather-meta-item {
+  font-size: 20rpx;
+  color: #999;
 }
 
 /* ========== 快捷入口卡片 ========== */

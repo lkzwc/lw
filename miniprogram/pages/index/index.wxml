@@ -24,8 +24,14 @@
           </view>
         </view>
         <view class="weather-detail">
-          <text class="weather-desc">{{weather.desc}}</text>
-          <text class="weather-air">空气 {{weather.airQuality}}</text>
+          <view class="weather-desc-row">
+            <text class="weather-desc">{{weather.desc}}</text>
+            <text class="weather-range" wx:if="{{weather.high && weather.low}}">{{weather.high}}°/{{weather.low}}°</text>
+          </view>
+          <view class="weather-meta-row">
+            <text class="weather-meta-item">{{weather.windDir}}</text>
+            <text class="weather-meta-item">湿度{{weather.humidity}}</text>
+          </view>
         </view>
       </view>
       
