@@ -15,7 +15,7 @@ Page({
     loading: true,
     isCreator: false,
     // 编辑弹窗
-    showEditModal: false,
+    showEditDialog: false,
     editForm: {
       title: '',
       date: '',
@@ -146,7 +146,7 @@ Page({
     if (!activity) return
 
     this.setData({
-      showEditModal: true,
+      showEditDialog: true,
       editForm: {
         title: activity.title || '',
         date: activity.date || '',
@@ -158,8 +158,8 @@ Page({
     })
   },
 
-  onCloseEditModal: function () {
-    this.setData({ showEditModal: false })
+  onCloseEditDialog: function () {
+    this.setData({ showEditDialog: false })
   },
 
   onEditTitleInput: function (e) {
@@ -228,7 +228,7 @@ Page({
       await api.activity.update(this.data.id, updateData)
       util.hideLoading()
       util.showToast('保存成功')
-      this.setData({ showEditModal: false })
+      this.setData({ showEditDialog: false })
       this.loadDetail(this.data.id)
     } catch (err) {
       util.hideLoading()

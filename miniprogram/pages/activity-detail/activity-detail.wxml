@@ -83,8 +83,7 @@
   <!-- 底部操作栏 -->
   <view class="action-bar">
     <button class="share-btn" open-type="share">
-      <text class="iconfont icon-zhuanfa icon-lg"></text>
-      <text>转发</text>
+      <text class="iconfont icon-zhuanfa icon-md"></text>
     </button>
     <!-- 创建者操作 -->
     <view class="creator-actions" wx:if="{{isCreator && activity.status !== 'cancelled'}}">
@@ -95,7 +94,7 @@
         <text>取消活动</text>
       </view>
     </view>
-    <button class="join-btn {{activity.isJoined ? 'joined' : ''}}" bindtap="onJoinTap" wx:if="{{activity.status !== 'cancelled'}}">
+    <button class="join-btn {{activity.isJoined ? 'joined' : ''}}" bindtap="onJoinTap" wx:if="{{!isCreator && activity.status !== 'cancelled'}}">
       <text>{{activity.isJoined ? '取消报名' : '立即报名'}}</text>
     </button>
     <view class="cancelled-tip" wx:if="{{activity.status === 'cancelled'}}">
@@ -105,86 +104,66 @@
   
 </view>
 
-<!-- 编辑弹窗 -->
-<view class="modal-overlay" wx:if="{{showEditModal}}" bindtap="onCloseEditModal">
-  <view class="modal-container" catchtap="">
-    <!-- Modal Header -->
-    <view class="modal-header">
-      <text class="modal-title">编辑活动</text>
-      <view class="modal-close-btn" bindtap="onCloseEditModal">
-        <text class="modal-close-icon">×</text>
-      </view>
-    </view>
-
-    <!-- Modal Body -->
-    <scroll-view class="modal-body" scroll-y enhanced show-scrollbar="{{false}}">
-      <!-- Title -->
-      <view class="form-group">
-        <text class="form-label">活动标题</text>
-        <view class="form-input-wrap">
-          <input class="form-input" placeholder="请输入活动标题" placeholder-class="form-placeholder" value="{{editForm.title}}" bindinput="onEditTitleInput" />
-        </view>
-      </view>
-
-      <!-- Date -->
-      <view class="form-group">
-        <text class="form-label">活动日期</text>
-        <picker mode="date" value="{{editForm.date}}" bindchange="onEditDateChange">
-          <view class="form-picker-wrap">
-            <text class="form-picker-text {{editForm.date ? '' : 'form-picker-placeholder'}}">
-              {{editForm.date || '请选择日期'}}
-            </text>
-            <text class="form-picker-arrow">›</text>
-          </view>
-        </picker>
-      </view>
-
-      <!-- Location -->
-      <view class="form-group">
-        <text class="form-label">活动地点</text>
-        <view class="form-input-wrap">
-          <input class="form-input" placeholder="请输入活动地点" placeholder-class="form-placeholder" value="{{editForm.location}}" bindinput="onEditLocationInput" />
-        </view>
-      </view>
-
-      <!-- Max Count -->
-      <view class="form-group">
-        <text class="form-label">最大参与人数</text>
-        <view class="form-input-wrap">
-          <input class="form-input" type="number" placeholder="最大人数" placeholder-class="form-placeholder" value="{{editForm.maxCount}}" bindinput="onEditMaxCountInput" />
-        </view>
-      </view>
-
-      <!-- Description -->
-      <view class="form-group">
-        <text class="form-label">活动详情</text>
-        <view class="form-textarea-wrap">
-          <textarea class="form-textarea" placeholder="请输入活动详情" placeholder-class="form-placeholder" value="{{editForm.desc}}" bindinput="onEditDescInput" maxlength="500" auto-height />
-        </view>
-      </view>
-
-      <!-- Images -->
-      <view class="form-group form-group-last">
-        <text class="form-label">活动图片</text>
-        <view class="form-images-grid">
-          <view class="form-image-item" wx:for="{{editForm.images}}" wx:key="*this">
-            <image class="form-image" src="{{item}}" mode="aspectFill" bindtap="onEditPreviewImage" data-url="{{item}}" />
-            <view class="form-image-del" catchtap="onEditDeleteImage" data-index="{{index}}">×</view>
-          </view>
-          <view class="form-image-add" wx:if="{{editForm.images.length < 6}}" bindtap="onEditChooseImage">
-            <text class="form-image-add-icon">+</text>
-          </view>
-        </view>
-      </view>
-    </scroll-view>
-
-    <!-- Modal Footer -->
-    <view class="modal-footer">
-      <button class="modal-btn modal-btn-cancel" bindtap="onCloseEditModal">取消</button>
-      <button class="modal-btn modal-btn-save" bindtap="onSaveActivity">保存</button>
+<!-- 编辑活动半屏弹窗 -->
+<mp-half-screen-dialog
+  ext-class="edit-dialog"
+  show="{{showEditDialog}}"
+  maskClosable="{{true}}"
+  closable="{{true}}"
+  bindclose="onCloseEditDialog"
+>
+  <view slot="title" class="dialog-title-row">
+    <text class="dialog-title">编辑活动</text>
+    <view class="dialog-submit-btn" bindtap="onSaveActivity">
+      <text>{{submitting ? '保存中' : '保存'}}</text>
     </view>
   </view>
-</view>
+  <view slot="desc" class="dialog-body">
+    <!-- 标题 -->
+    <view class="form-section">
+      <input class="form-input" placeholder="活动标题" value="{{editForm.title}}" bindinput="onEditTitleInput" maxlength="30" />
+    </view>
+
+    <!-- 日期 -->
+    <view class="form-section">
+      <picker mode="date" value="{{editForm.date}}" bindchange="onEditDateChange">
+        <view class="date-picker-row">
+          <text class="date-picker-text {{editForm.date ? '' : 'placeholder'}}">{{editForm.date || '请选择日期'}}</text>
+          <text class="date-picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <!-- 地点 -->
+    <view class="form-section">
+      <input class="form-input" placeholder="活动地点" value="{{editForm.location}}" bindinput="onEditLocationInput" maxlength="50" />
+    </view>
+
+    <!-- 最大人数 -->
+    <view class="form-section">
+      <input class="form-input" type="number" placeholder="最大参与人数" value="{{editForm.maxCount}}" bindinput="onEditMaxCountInput" />
+    </view>
+
+    <!-- 详情 -->
+    <view class="form-section">
+      <textarea class="form-textarea" placeholder="活动详情" value="{{editForm.desc}}" bindinput="onEditDescInput" maxlength="500" auto-height></textarea>
+    </view>
+
+    <!-- 图片 -->
+    <view class="form-section">
+      <view class="image-grid">
+        <view class="image-item" wx:for="{{editForm.images}}" wx:key="*this">
+          <image src="{{item}}" mode="aspectFill" bindtap="onEditPreviewImage" data-url="{{item}}"></image>
+          <view class="delete-btn" catchtap="onEditDeleteImage" data-index="{{index}}">✕</view>
+        </view>
+        <view class="image-add" wx:if="{{editForm.images.length < 6}}" bindtap="onEditChooseImage">
+          <text class="add-icon">+</text>
+          <text class="add-text">添加图片</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</mp-half-screen-dialog>
 
 <view class="loading-overlay" wx:if="{{loading}}">
   <view class="loading-spinner-ring"></view>

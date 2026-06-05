@@ -76,7 +76,11 @@ Page({
   // 加载技能
   loadSkills: async function () {
     try {
-      const res = await api.skill.getList({ pageSize: 6 })
+      // 优先取管理员设置的首页展示技能，无则兜底取最新
+      let res = await api.skill.getList({ pageSize: 6, showHome: true })
+      if (!res.list || res.list.length === 0) {
+        res = await api.skill.getList({ pageSize: 6 })
+      }
       const config = require('../../utils/config')
       const categoryMap = {}
       config.skillCategories.forEach(c => { categoryMap[c.id] = c.name })

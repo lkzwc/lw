@@ -75,7 +75,7 @@
   </view>
 
   <!-- 最新技能（小红书风格） -->
-  <view class="section-card">
+  <view class="section-card" wx:if="{{skills.length > 0}}">
     <view class="section-header">
       <view>
         <text class="iconfont icon-jinengliang-xian icon-lg notice-icon-font"></text>
