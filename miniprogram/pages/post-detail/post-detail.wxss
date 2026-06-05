@@ -3,7 +3,7 @@
 .post-detail-page {
 
   background-color: var(--bg-secondary);
-  padding-bottom: 120rpx;
+  padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
 }
 
 /* 帖子卡片 */
@@ -97,7 +97,7 @@
 
 .tag {
   font-size: 26rpx;
-  color: var(--primary-color);
+  color: var(--color-primary);
   background-color: rgba(74, 144, 217, 0.1);
   padding: 8rpx 16rpx;
   border-radius: 20rpx;
@@ -248,7 +248,7 @@
 }
 
 .reply-nickname {
-  color: var(--primary-color);
+  color: var(--color-primary);
   font-weight: 500;
 }
 
@@ -258,7 +258,7 @@
 }
 
 .reply-to {
-  color: var(--primary-color);
+  color: var(--color-primary);
   margin-right: 8rpx;
 }
 
@@ -296,6 +296,7 @@
   display: flex;
   align-items: center;
   padding: 16rpx 24rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
   background-color: var(--bg-primary);
   border-top: 1rpx solid var(--border-color);
   z-index: 100;
@@ -339,3 +340,19 @@
 .send-btn::after {
   border: none;
 }
+
+/* ========== Loading Overlay ========== */
+.loading-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; background: rgba(255, 255, 255, 0.6);
+}
+.loading-spinner-ring {
+  width: 56rpx; height: 56rpx;
+  border: 4rpx solid #E8E8E8;
+  border-top-color: #4A90D9;
+  border-radius: 50%;
+  animation: spinRing 0.8s linear infinite;
+}
+@keyframes spinRing { to { transform: rotate(360deg); } }

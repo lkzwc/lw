@@ -62,22 +62,27 @@ Component({
         return
       }
 
+      // 防止连点
+      if (this._liking) return
+      this._liking = true
+
       try {
-        // API返回true表示点赞成功，false表示取消点赞
-        const isLiked = await api.post.like(
+        // API 返回 { isLiked, likeCount } 为操作后的真实状态
+        const result = await api.post.like(
           this.properties.post._id,
           app.globalData.openid
         )
         
-        this.setData({ isLiked })
+        this.setData({ isLiked: result.isLiked })
         
-        // 更新点赞数：true=+1, false=-1
-        const post = this.properties.post
-        post.likeCount = (post.likeCount || 0) + (isLiked ? 1 : -1)
-        this.triggerEvent('update', { post })
+        // 使用服务端返回的真实 likeCount，不客户端计算，避免负数和竞态
+        const updatedPost = Object.assign({}, this.properties.post, { likeCount: result.likeCount })
+        this.triggerEvent('update', { post: updatedPost })
       } catch (err) {
         console.error('点赞失败', err)
         util.showToast('操作失败')
+      } finally {
+        this._liking = false
       }
     },
 

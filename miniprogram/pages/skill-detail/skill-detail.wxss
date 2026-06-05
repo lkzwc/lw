@@ -1,58 +1,67 @@
 /* pages/skill-detail/skill-detail.wxss */
 
 .skill-detail-page {
-
-  background-color: var(--bg-secondary);
-  padding-bottom: 140rpx;
+  background: #F4F7FB;
+  padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
+  min-height: 100vh;
 }
 
 /* 技能卡片 */
 .skill-card {
-  background-color: var(--bg-primary);
+  background: #FFFFFF;
+  margin: 24rpx;
+  border-radius: 24rpx;
   padding: 32rpx;
-  margin-bottom: 16rpx;
+  box-shadow: 0 4rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
-/* 头部 */
+/* 分类徽标 */
+.skill-category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 8rpx 20rpx;
+  background: rgba(74, 144, 217, 0.08);
+  border-radius: 20rpx;
+  margin-bottom: 24rpx;
+}
+
+.category-badge-icon {
+  font-size: 28rpx;
+  color: #4A90D9;
+}
+
+.category-badge-name {
+  font-size: 24rpx;
+  color: #4A90D9;
+  font-weight: 500;
+}
+
+/* 头部：标题 + 报价 */
 .skill-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20rpx;
+  align-items: flex-start;
+  margin-bottom: 24rpx;
 }
 
-.skill-category {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.category-icon {
-  font-size: 32rpx;
-}
-
-.category-name {
-  font-size: 26rpx;
-  color: var(--text-secondary);
-  background-color: rgba(74, 144, 217, 0.1);
-  padding: 6rpx 16rpx;
-  border-radius: 16rpx;
+.skill-title {
+  flex: 1;
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #2D2D2D;
+  line-height: 1.4;
+  margin-right: 20rpx;
 }
 
 .skill-price {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #FF6B6B;
-}
-
-/* 标题 */
-.skill-title {
-  flex: 1;
-  font-size: 36rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.4;
-  margin-right: 20rpx;
+  flex-shrink: 0;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #FF6B35;
+  background: rgba(255, 107, 53, 0.08);
+  padding: 8rpx 20rpx;
+  border-radius: 16rpx;
 }
 
 /* 用户信息 */
@@ -60,16 +69,14 @@
   display: flex;
   align-items: center;
   padding: 20rpx 0;
-  border-top: 1rpx solid var(--border-color);
-  border-bottom: 1rpx solid var(--border-color);
-  margin-bottom: 24rpx;
 }
 
 .avatar {
-  width: 80rpx;
-  height: 80rpx;
+  width: 72rpx;
+  height: 72rpx;
   border-radius: 50%;
   margin-right: 16rpx;
+  border: 2rpx solid #F0F0F0;
 }
 
 .user-detail {
@@ -78,64 +85,133 @@
 }
 
 .user-name {
-  font-size: 30rpx;
-  font-weight: 500;
-  color: var(--text-primary);
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
 }
 
 .post-time {
   font-size: 24rpx;
-  color: var(--text-placeholder);
+  color: #999;
   margin-top: 4rpx;
+}
+
+/* 分割线 */
+.card-divider {
+  height: 1rpx;
+  background: #F0F0F0;
+  margin: 8rpx 0 28rpx;
+}
+
+/* 区块标签 */
+.section-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 16rpx;
+  display: flex;
+  align-items: center;
+}
+
+.section-label::before {
+  content: '';
+  display: inline-block;
+  width: 6rpx;
+  height: 28rpx;
+  background: #4A90D9;
+  border-radius: 3rpx;
+  margin-right: 12rpx;
 }
 
 /* 描述 */
 .skill-desc {
-  margin-bottom: 24rpx;
-}
-
-.desc-label,
-.images-label {
-  font-size: 28rpx;
-  font-weight: 500;
-  color: var(--text-primary);
-  margin-bottom: 16rpx;
+  margin-bottom: 28rpx;
 }
 
 .desc-content {
   font-size: 28rpx;
   line-height: 1.8;
-  color: var(--text-secondary);
+  color: #555;
   word-break: break-all;
 }
 
-/* 图片 */
+/* 图片展示 */
 .skill-images {
-  margin-bottom: 24rpx;
+  margin-bottom: 28rpx;
 }
 
-.image-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.image-gallery {
+  display: flex;
+  flex-wrap: wrap;
   gap: 12rpx;
 }
 
-.image-grid image {
-  width: 100%;
-  height: 200rpx;
-  border-radius: 12rpx;
+.image-gallery image {
+  border-radius: 16rpx;
   object-fit: cover;
 }
 
-/* 统计 */
+/* 单张图：全宽大 */
+.image-count-1 image {
+  width: 100%;
+  max-height: 480rpx;
+}
+
+/* 两张图：各占一半 */
+.image-count-2 image {
+  width: calc(50% - 6rpx);
+  height: 280rpx;
+}
+
+/* 三张及以上：3列网格 */
+.image-count-3 image,
+.image-count-4 image,
+.image-count-5 image,
+.image-count-6 image {
+  width: calc(33.333% - 8rpx);
+  height: 200rpx;
+}
+
+/* 统计数据 */
 .skill-stats {
-  padding-top: 20rpx;
-  border-top: 1rpx solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 0 8rpx;
+  border-top: 1rpx solid #F0F0F0;
+  gap: 48rpx;
 }
 
 .stat-item {
-  font-size: 26rpx;
-  color: var(--text-placeholder);
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.stat-icon {
+  font-size: 30rpx;
+  color: #999;
+}
+
+.stat-icon.liked {
+  color: #FF6B6B;
+}
+
+.stat-num {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.stat-label {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.stat-divider {
+  width: 1rpx;
+  height: 32rpx;
+  background: #E8E8E8;
 }
 
 /* 底部操作栏 */
@@ -148,18 +224,10 @@
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 32rpx;
-  background-color: var(--bg-primary);
-  border-top: 1rpx solid var(--border-color);
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  background: #FFFFFF;
+  border-top: 1rpx solid #F0F0F0;
   z-index: 100;
-}
-
-.stat-icon-inline {
-  font-size: 28rpx;
-  margin-right: 4rpx;
-}
-
-.stat-icon-inline.liked {
-  color: #FF6B6B;
 }
 
 /* 点赞按钮 */
@@ -169,12 +237,22 @@
   align-items: center;
   justify-content: center;
   width: 100rpx;
-  gap: 4rpx;
+  gap: 2rpx;
+}
+
+.like-btn .iconfont {
+  font-size: 44rpx;
+  color: #999;
+  transition: all 0.2s;
+}
+
+.like-btn.liked .iconfont {
+  color: #FF6B6B;
 }
 
 .like-count {
   font-size: 22rpx;
-  color: var(--text-secondary);
+  color: #999;
 }
 
 .like-btn.liked .like-count {
@@ -185,16 +263,44 @@
   display: flex;
   align-items: center;
   gap: 12rpx;
-  padding: 20rpx 48rpx;
+  padding: 22rpx 56rpx;
   background: var(--gradient-primary);
   color: #FFFFFF;
   font-size: 30rpx;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: 40rpx;
   border: none;
+  box-shadow: 0 6rpx 20rpx rgba(74, 144, 217, 0.25);
 }
 
 .contact-btn::after {
   border: none;
+}
+
+/* 加载状态 */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.loading-spinner-ring {
+  width: 56rpx;
+  height: 56rpx;
+  border: 4rpx solid #E8E8E8;
+  border-top-color: #4A90D9;
+  border-radius: 50%;
+  animation: spinRing 0.8s linear infinite;
+}
+
+@keyframes spinRing {
+  to { transform: rotate(360deg); }
 }
 

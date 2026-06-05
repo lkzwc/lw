@@ -120,4 +120,6 @@
 </mp-half-screen-dialog>
 
 <!-- 加载状态 -->
-<loading wx:if="{{loading}}"></loading>
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

@@ -3,161 +3,164 @@
 const db = wx.cloud.database()
 const _ = db.command
 
+// 批量补充用户信息（公共工具，消除重复代码）
+async function enrichWithUserInfo(items, key = '_openid') {
+  const openids = [...new Set(items.map(item => item[key]).filter(Boolean))]
+  if (openids.length === 0) return items
+
+  // 分批查询（_.in 限制 20 个）
+  const userMap = {}
+  const BATCH_SIZE = 20
+  for (let i = 0; i < openids.length; i += BATCH_SIZE) {
+    const batch = openids.slice(i, i + BATCH_SIZE)
+    const usersRes = await db.collection('users')
+      .where({ [key]: _.in(batch) })
+      .field({ [key]: true, nickName: true, avatarUrl: true })
+      .get()
+    usersRes.data.forEach(user => {
+      userMap[user[key]] = { nickName: user.nickName, avatarUrl: user.avatarUrl }
+    })
+  }
+
+  return items.map(item => ({
+    ...item,
+    userInfo: userMap[item[key]] || item.userInfo || {}
+  }))
+}
+
+// 转义正则特殊字符
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 /**
  * 帖子相关操作
  */
 const postApi = {
   // 获取帖子列表
   getList: async (params = {}) => {
-    const { page = 1, pageSize = 10, tag } = params
-    const skip = (page - 1) * pageSize
+    try {
+      const { page = 1, pageSize = 10, tag } = params
+      const skip = (page - 1) * pageSize
 
-    const condition = {
-      status: _.neq('deleted')
-    }
+      const condition = {
+        status: _.neq('deleted')
+      }
 
-    if (tag) {
-      condition.tags = tag
-    }
+      if (tag) {
+        condition.tags = tag
+      }
 
-    const query = db.collection('posts').where(condition)
+      const query = db.collection('posts').where(condition)
 
-    const countRes = await query.count()
-    const listRes = await query
-      .orderBy('createTime', 'desc')
-      .skip(skip)
-      .limit(pageSize)
-      .get()
+      const [countRes, listRes] = await Promise.all([
+        query.count(),
+        query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+      ])
 
-    listRes.data = listRes.data.map(post => ({
-      ...post,
-      tag: post.tag || (post.tags && post.tags[0]) || ''
-    }))
-
-    // 获取所有帖子的 openid
-    const openids = [...new Set(listRes.data.map(post => post._openid))]
-
-    // 批量查询用户信息
-    if (openids.length > 0) {
-      const usersRes = await db.collection('users')
-        .where({
-          _openid: _.in(openids)
-        })
-        .field({
-          _openid: true,
-          nickName: true,
-          avatarUrl: true
-        })
-        .get()
-
-      // 构建 openid -> userInfo 的映射
-      const userMap = {}
-      usersRes.data.forEach(user => {
-        userMap[user._openid] = {
-          nickName: user.nickName,
-          avatarUrl: user.avatarUrl
-        }
-      })
-
-      // 将最新的用户信息附加到帖子
       listRes.data = listRes.data.map(post => ({
         ...post,
-        userInfo: userMap[post._openid] || post.userInfo || {}
+        tag: post.tag || (post.tags && post.tags[0]) || ''
       }))
-    }
 
-    return {
-      list: listRes.data,
-      total: countRes.total,
-      hasMore: skip + listRes.data.length < countRes.total
+      listRes.data = await enrichWithUserInfo(listRes.data)
+
+      return {
+        list: listRes.data,
+        total: countRes.total,
+        hasMore: skip + listRes.data.length < countRes.total
+      }
+    } catch (err) {
+      console.error('[api.postApi.getList]', err)
+      throw err
     }
   },
 
   // 获取帖子详情
   getDetail: async (postId) => {
-    const res = await db.collection('posts').doc(postId).get()
-    const post = res.data
+    try {
+      const res = await db.collection('posts').doc(postId).get()
+      const post = res.data
 
-    // 获取作者最新用户信息
-    if (post._openid) {
-      const userRes = await db.collection('users')
-        .where({ _openid: post._openid })
-        .field({
-          _openid: true,
-          nickName: true,
-          avatarUrl: true
-        })
-        .get()
-
-      if (userRes.data.length > 0) {
-        post.userInfo = {
-          nickName: userRes.data[0].nickName,
-          avatarUrl: userRes.data[0].avatarUrl
-        }
-      }
+      // 获取作者最新用户信息
+      const enriched = await enrichWithUserInfo([post])
+      return enriched[0]
+    } catch (err) {
+      console.error('[api.postApi.getDetail]', err)
+      throw err
     }
-
-    return post
   },
 
   // 发布帖子
   create: async (data) => {
-    // 获取当前用户信息
-    const app = getApp()
-    const userInfo = app.globalData.userInfo || {}
+    try {
+      // 获取当前用户信息
+      const app = getApp()
+      const userInfo = app.globalData.userInfo || {}
 
-    const res = await db.collection('posts').add({
-      data: {
-        ...data,
-        userInfo: {
-          nickName: userInfo.nickName || '邻居',
-          avatarUrl: userInfo.avatarUrl || ''
-        },
-        status: 'active',
-        likeCount: 0,
-        likedBy: [],
-        commentCount: 0,
-        shareCount: 0,
-        createTime: db.serverDate(),
-        updateTime: db.serverDate()
-      }
-    })
-    return res._id
+      const res = await db.collection('posts').add({
+        data: {
+          ...data,
+          userInfo: {
+            nickName: userInfo.nickName || '邻居',
+            avatarUrl: userInfo.avatarUrl || ''
+          },
+          status: 'active',
+          likeCount: 0,
+          likedBy: [],
+          commentCount: 0,
+          shareCount: 0,
+          createTime: db.serverDate(),
+          updateTime: db.serverDate()
+        }
+      })
+      return res._id
+    } catch (err) {
+      console.error('[api.postApi.create]', err)
+      throw err
+    }
   },
 
   // 删除帖子
   delete: async (postId) => {
-    await db.collection('posts').doc(postId).update({
-      data: {
-        status: 'deleted',
-        updateTime: db.serverDate()
-      }
-    })
+    try {
+      await db.collection('posts').doc(postId).update({
+        data: {
+          status: 'deleted',
+          updateTime: db.serverDate()
+        }
+      })
+    } catch (err) {
+      console.error('[api.postApi.delete]', err)
+      throw err
+    }
   },
 
-  // 点赞帖子（likedBy 数组方式，一次 update 搞定）
+  // 点赞帖子（likedBy 数组方式，原子操作后读取实际状态）
   like: async (postId, openid) => {
-    const doc = await db.collection('posts').doc(postId).get()
-    const likedBy = doc.data.likedBy || []
+    try {
+      const doc = await db.collection('posts').doc(postId).get()
+      const likedBy = doc.data.likedBy || []
+      const isCurrentlyLiked = likedBy.includes(openid)
 
-    if (likedBy.includes(openid)) {
-      // 取消点赞
-      await db.collection('posts').doc(postId).update({
-        data: {
-          likedBy: _.pull(openid),
-          likeCount: _.inc(-1)
-        }
-      })
-      return false
-    } else {
-      // 点赞
-      await db.collection('posts').doc(postId).update({
-        data: {
-          likedBy: _.addToSet(openid),
-          likeCount: _.inc(1)
-        }
-      })
-      return true
+      if (isCurrentlyLiked) {
+        await db.collection('posts').doc(postId).update({
+          data: { likedBy: _.pull(openid) }
+        })
+      } else {
+        await db.collection('posts').doc(postId).update({
+          data: { likedBy: _.addToSet(openid) }
+        })
+      }
+
+      // 读取操作后的实际状态
+      const updated = await db.collection('posts').doc(postId)
+        .field({ likedBy: true }).get()
+      const newLikedBy = (updated.data && updated.data.likedBy) || []
+      return { isLiked: newLikedBy.includes(openid), likeCount: newLikedBy.length }
+    } catch (err) {
+      console.error('[api.postApi.like]', err)
+      throw err
     }
   },
 
@@ -167,56 +170,39 @@ const postApi = {
     return likedBy.includes(openid)
   },
 
-  // 搜索帖子
+  // 搜索帖子（模糊匹配 content）
   search: async (keyword, page = 1, pageSize = 10) => {
-    const skip = (page - 1) * pageSize
+    try {
+      const skip = (page - 1) * pageSize
 
-    const res = await db.collection('posts')
-      .where({
+      const condition = {
         status: _.neq('deleted'),
-        content: db.RegExp({
-          regexp: keyword,
-          options: 'i'
-        })
-      })
-      .orderBy('createTime', 'desc')
-      .skip(skip)
-      .limit(pageSize)
-      .get()
+        content: db.RegExp({ regexp: escapeRegExp(keyword), options: 'i' })
+      }
 
-    // 获取所有帖子的 openid
-    const openids = [...new Set(res.data.map(post => post._openid))]
+      const query = db.collection('posts').where(condition)
+      const [countRes, listRes] = await Promise.all([
+        query.count(),
+        query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+      ])
 
-    // 批量查询用户信息
-    if (openids.length > 0) {
-      const usersRes = await db.collection('users')
-        .where({
-          _openid: _.in(openids)
-        })
-        .field({
-          _openid: true,
-          nickName: true,
-          avatarUrl: true
-        })
-        .get()
-
-      // 构建 openid -> userInfo 的映射
-      const userMap = {}
-      usersRes.data.forEach(user => {
-        userMap[user._openid] = {
-          nickName: user.nickName,
-          avatarUrl: user.avatarUrl
-        }
-      })
-
-      // 将最新的用户信息附加到帖子
-      res.data = res.data.map(post => ({
+      // 补充 tag 字段（兼容旧数据）
+      listRes.data = listRes.data.map(post => ({
         ...post,
-        userInfo: userMap[post._openid] || post.userInfo || {}
+        tag: post.tag || (post.tags && post.tags[0]) || ''
       }))
-    }
 
-    return res.data
+      listRes.data = await enrichWithUserInfo(listRes.data)
+
+      return {
+        list: listRes.data,
+        total: countRes.total,
+        hasMore: skip + listRes.data.length < countRes.total
+      }
+    } catch (err) {
+      console.error('[api.postApi.search]', err)
+      throw err
+    }
   },
 
   // ===== 内嵌评论（posts 文档内 comments 数组） =====
@@ -229,47 +215,63 @@ const postApi = {
 
   // 添加评论
   addComment: async (postId, content, options = {}) => {
-    const app = getApp()
-    const userInfo = app.globalData.userInfo || {}
-    const now = Date.now()
-    const _id = now.toString() + '_' + Math.random().toString(36).substr(2, 6)
+    try {
+      const app = getApp()
+      const userInfo = app.globalData.userInfo || {}
+      const now = Date.now()
+      const _id = now.toString() + '_' + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10)
 
-    const newComment = {
-      _id,
-      userId: app.globalData.openid || '',
-      nickName: userInfo.nickName || '邻居',
-      avatar: userInfo.avatarUrl || '',
-      content,
-      parentId: options.parentId || null,
-      replyToName: options.replyToName || '',
-      time: now
-    }
-
-    await db.collection('posts').doc(postId).update({
-      data: {
-        comments: _.push([newComment]),
-        commentCount: _.inc(1),
-        updateTime: db.serverDate()
+      const newComment = {
+        _id,
+        _openid: app.globalData.openid || '',
+        nickName: userInfo.nickName || '邻居',
+        avatar: userInfo.avatarUrl || '',
+        content,
+        parentId: options.parentId || null,
+        replyToName: options.replyToName || '',
+        time: now
       }
-    })
-    return newComment
+
+      await db.collection('posts').doc(postId).update({
+        data: {
+          comments: _.push([newComment]),
+          commentCount: _.inc(1),
+          updateTime: db.serverDate()
+        }
+      })
+      return newComment
+    } catch (err) {
+      console.error('[api.postApi.addComment]', err)
+      throw err
+    }
   },
 
   // 删除评论
   deleteComment: async (postId, commentId) => {
-    const post = await db.collection('posts').doc(postId).field({ comments: true }).get()
-    const comments = (post.data.comments || []).filter(c => c._id !== commentId)
-    await db.collection('posts').doc(postId).update({
-      data: { comments, commentCount: _.inc(-1), updateTime: db.serverDate() }
-    })
+    try {
+      const post = await db.collection('posts').doc(postId).field({ comments: true }).get()
+      const comments = post.data.comments || []
+      const filtered = comments.filter(c => c._id !== commentId)
+      // 只有确实找到并删除了评论时，才更新数据库
+      if (filtered.length < comments.length) {
+        await db.collection('posts').doc(postId).update({
+          data: { comments: filtered, commentCount: _.inc(-1), updateTime: db.serverDate() }
+        })
+      }
+    } catch (err) {
+      console.error('[api.postApi.deleteComment]', err)
+      throw err
+    }
   }
 }
 
 /**
  * 评论操作（已迁移到内嵌方案，此模块保留兼容）
+ * @deprecated 请直接使用 postApi 的 getComments / addComment / deleteComment 方法
  */
 /**
  * 评论操作（内嵌方案，委托给 postApi）
+ * @deprecated 请直接使用 api.post 的 getComments / addComment / deleteComment 方法
  */
 const commentApi = {
   getList: async (postId) => {
@@ -302,127 +304,89 @@ const commentApi = {
 const skillApi = {
   // 获取技能列表
   getList: async (params = {}) => {
-    const { page = 1, pageSize = 10, category, keyword, showHome } = params
-    const skip = (page - 1) * pageSize
+    try {
+      const { page = 1, pageSize = 10, category, keyword, showHome } = params
+      const skip = (page - 1) * pageSize
 
-    const condition = {
-      status: _.neq('deleted')
-    }
+      const condition = {
+        status: _.neq('deleted')
+      }
 
-    if (category) {
-      condition.category = category
-    }
+      if (category) {
+        condition.category = category
+      }
 
-    if (keyword) {
-      condition.title = db.RegExp({
-        regexp: keyword,
-        options: 'i'
-      })
-    }
-
-    if (showHome !== undefined) {
-      condition.showHome = true
-    }
-
-    const query = db.collection('skills').where(condition)
-
-    const countRes = await query.count()
-
-    const listRes = await query
-      .orderBy('createTime', 'desc')
-      .skip(skip)
-      .limit(pageSize)
-      .get()
-
-    // 获取所有技能的 openid
-    const openids = [...new Set(listRes.data.map(skill => skill._openid))]
-
-    // 批量查询用户信息
-    if (openids.length > 0) {
-      const usersRes = await db.collection('users')
-        .where({
-          _openid: _.in(openids)
+      if (keyword) {
+        condition.title = db.RegExp({
+          regexp: escapeRegExp(keyword),
+          options: 'i'
         })
-        .field({
-          _openid: true,
-          nickName: true,
-          avatarUrl: true
-        })
-        .get()
+      }
 
-      // 构建 openid -> userInfo 的映射
-      const userMap = {}
-      usersRes.data.forEach(user => {
-        userMap[user._openid] = {
-          nickName: user.nickName,
-          avatarUrl: user.avatarUrl
-        }
-      })
+      if (showHome) {
+        condition.showHome = true
+      }
 
-      // 将最新的用户信息附加到技能
-      listRes.data = listRes.data.map(skill => ({
-        ...skill,
-        userInfo: userMap[skill._openid] || skill.userInfo || {}
-      }))
-    }
+      const query = db.collection('skills').where(condition)
 
-    return {
-      list: listRes.data,
-      total: countRes.total,
-      hasMore: skip + listRes.data.length < countRes.total
+      const [countRes, listRes] = await Promise.all([
+        query.count(),
+        query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+      ])
+
+      listRes.data = await enrichWithUserInfo(listRes.data)
+
+      return {
+        list: listRes.data,
+        total: countRes.total,
+        hasMore: skip + listRes.data.length < countRes.total
+      }
+    } catch (err) {
+      console.error('[api.skillApi.getList]', err)
+      throw err
     }
   },
 
   // 获取技能详情
   getDetail: async (skillId) => {
-    const res = await db.collection('skills').doc(skillId).get()
-    const skill = res.data
+    try {
+      const res = await db.collection('skills').doc(skillId).get()
+      const skill = res.data
 
-    // 获取作者最新用户信息
-    if (skill._openid) {
-      const userRes = await db.collection('users')
-        .where({ _openid: skill._openid })
-        .field({
-          _openid: true,
-          nickName: true,
-          avatarUrl: true
-        })
-        .get()
-
-      if (userRes.data.length > 0) {
-        skill.userInfo = {
-          nickName: userRes.data[0].nickName,
-          avatarUrl: userRes.data[0].avatarUrl
-        }
-      }
+      // 获取作者最新用户信息
+      const enriched = await enrichWithUserInfo([skill])
+      return enriched[0]
+    } catch (err) {
+      console.error('[api.skillApi.getDetail]', err)
+      throw err
     }
-
-    return skill
   },
 
-  // 点赞 / 取消点赞（likedBy 数组方式）
+  // 点赞 / 取消点赞（原子操作后读取实际状态）
   like: async (skillId, openid) => {
-    const doc = await db.collection('skills').doc(skillId).get()
-    const likedBy = doc.data.likedBy || []
+    try {
+      const doc = await db.collection('skills').doc(skillId).get()
+      const likedBy = doc.data.likedBy || []
+      const isCurrentlyLiked = likedBy.includes(openid)
 
-    if (likedBy.includes(openid)) {
-      // 取消点赞
-      await db.collection('skills').doc(skillId).update({
-        data: {
-          likedBy: _.pull(openid),
-          likeCount: _.inc(-1)
-        }
-      })
-      return false
-    } else {
-      // 点赞
-      await db.collection('skills').doc(skillId).update({
-        data: {
-          likedBy: _.addToSet(openid),
-          likeCount: _.inc(1)
-        }
-      })
-      return true
+      if (isCurrentlyLiked) {
+        await db.collection('skills').doc(skillId).update({
+          data: { likedBy: _.pull(openid) }
+        })
+      } else {
+        await db.collection('skills').doc(skillId).update({
+          data: { likedBy: _.addToSet(openid) }
+        })
+      }
+
+      // 读取操作后的实际状态
+      const updated = await db.collection('skills').doc(skillId)
+        .field({ likedBy: true }).get()
+      const newLikedBy = (updated.data && updated.data.likedBy) || []
+      return { isLiked: newLikedBy.includes(openid), likeCount: newLikedBy.length }
+    } catch (err) {
+      console.error('[api.skillApi.like]', err)
+      throw err
     }
   },
 
@@ -434,56 +398,84 @@ const skillApi = {
 
   // 发布技能
   create: async (data) => {
-    // 获取当前用户信息
-    const app = getApp()
-    const userInfo = app.globalData.userInfo || {}
+    try {
+      // 获取当前用户信息
+      const app = getApp()
+      const userInfo = app.globalData.userInfo || {}
 
 
-    const res = await db.collection('skills').add({
-      data: {
-        ...data,
-        userInfo: {
-          nickName: userInfo.nickName || '邻居',
-          avatarUrl: userInfo.avatarUrl || ''
-        },
-        status: 'active',
-        viewCount: 0,
-        likeCount: 0,
-        likedBy: [],
-        createTime: db.serverDate(),
-        updateTime: db.serverDate()
-      }
-    })
-    return res._id
+      const res = await db.collection('skills').add({
+        data: {
+          ...data,
+          userInfo: {
+            nickName: userInfo.nickName || '邻居',
+            avatarUrl: userInfo.avatarUrl || ''
+          },
+          status: 'active',
+          viewCount: 0,
+          likeCount: 0,
+          likedBy: [],
+          createTime: db.serverDate(),
+          updateTime: db.serverDate()
+        }
+      })
+      return res._id
+    } catch (err) {
+      console.error('[api.skillApi.create]', err)
+      throw err
+    }
   },
 
-  // 更新技能
+  // 更新技能（仅允许白名单字段）
   update: async (skillId, data) => {
-    await db.collection('skills').doc(skillId).update({
-      data: {
-        ...data,
-        updateTime: db.serverDate()
-      }
-    })
+    try {
+      const allowedFields = ['title', 'category', 'price', 'unit', 'description', 'phone', 'showHome', 'images']
+      const updateData = {}
+      allowedFields.forEach(key => {
+        if (key in data) {
+          updateData[key] = data[key]
+        }
+      })
+
+      await db.collection('skills').doc(skillId).update({
+        data: {
+          ...updateData,
+          updateTime: db.serverDate()
+        }
+      })
+    } catch (err) {
+      console.error('[api.skillApi.update]', err)
+      throw err
+    }
   },
 
   // 删除技能
   delete: async (skillId) => {
-    await db.collection('skills').doc(skillId).update({
-      data: {
-        status: 'deleted',
-        updateTime: db.serverDate()
-      }
-    })
+    try {
+      await db.collection('skills').doc(skillId).update({
+        data: {
+          status: 'deleted',
+          updateTime: db.serverDate()
+        }
+      })
+    } catch (err) {
+      console.error('[api.skillApi.delete]', err)
+      throw err
+    }
   },
 
   // 增加浏览量
   addView: async (skillId) => {
-    await db.collection('skills').doc(skillId).update({
-      data: {
-        viewCount: _.inc(1)
-      }
-    })
+    try {
+      await db.collection('skills').doc(skillId).update({
+        data: {
+          viewCount: _.inc(1)
+        }
+      })
+    } catch (err) {
+      console.error('[api.skillApi.addView]', err)
+      throw err
+    }
   }
 }
 
@@ -501,14 +493,22 @@ const userApi = {
 
   // 更新用户信息
   update: async (data) => {
-    const userInfo = await userApi.getInfo()
-    if (userInfo) {
-      await db.collection('users').doc(userInfo._id).update({
-        data: {
-          ...data,
-          updateTime: db.serverDate()
-        }
-      })
+    try {
+      const app = getApp()
+      const openid = app.globalData.openid
+      if (!openid) return
+      const userInfo = await userApi.getInfo(openid)
+      if (userInfo) {
+        await db.collection('users').doc(userInfo._id).update({
+          data: {
+            ...data,
+            updateTime: db.serverDate()
+          }
+        })
+      }
+    } catch (err) {
+      console.error('[api.userApi.update]', err)
+      throw err
     }
   },
 
@@ -526,28 +526,7 @@ const userApi = {
       .limit(pageSize)
       .get()
 
-    // 获取用户最新信息
-    const userRes = await db.collection('users')
-      .where({ _openid: openid })
-      .field({
-        _openid: true,
-        nickName: true,
-        avatarUrl: true
-      })
-      .get()
-
-    const userInfo = userRes.data.length > 0 ? {
-      nickName: userRes.data[0].nickName,
-      avatarUrl: userRes.data[0].avatarUrl
-    } : {}
-
-    // 将最新的用户信息附加到帖子
-    res.data = res.data.map(post => ({
-      ...post,
-      userInfo
-    }))
-
-    return res.data
+    return await enrichWithUserInfo(res.data)
   },
 
   // 获取我的技能
@@ -564,28 +543,7 @@ const userApi = {
       .limit(pageSize)
       .get()
 
-    // 获取用户最新信息
-    const userRes = await db.collection('users')
-      .where({ _openid: openid })
-      .field({
-        _openid: true,
-        nickName: true,
-        avatarUrl: true
-      })
-      .get()
-
-    const userInfo = userRes.data.length > 0 ? {
-      nickName: userRes.data[0].nickName,
-      avatarUrl: userRes.data[0].avatarUrl
-    } : {}
-
-    // 将最新的用户信息附加到技能
-    res.data = res.data.map(skill => ({
-      ...skill,
-      userInfo
-    }))
-
-    return res.data
+    return await enrichWithUserInfo(res.data)
   },
 
   // 获取我的点赞（从 posts 的 likedBy 数组查找）
@@ -640,40 +598,65 @@ const userApi = {
 const noticeApi = {
   // 获取公告列表
   getList: async (limit = 5, includeAll = false) => {
-    let query = db.collection('notices')
+    try {
+      let query = db.collection('notices')
 
-    if (!includeAll) {
-      query = query.where({ status: 'active' })
-    } else {
-      query = query.where({ status: _.neq('deleted') })
+      if (!includeAll) {
+        query = query.where({ status: 'active' })
+      } else {
+        query = query.where({ status: _.neq('deleted') })
+      }
+
+      const res = await query.orderBy('createTime', 'desc').limit(limit).get()
+      return res.data
+    } catch (err) {
+      console.error('[api.noticeApi.getList]', err)
+      throw err
     }
-
-    const res = await query.orderBy('createTime', 'desc').limit(limit).get()
-    return res.data
   },
 
   // 创建公告（管理员）
   create: async (data) => {
-    const res = await db.collection('notices').add({
-      data: { ...data, status: 'active', createTime: db.serverDate(), updateTime: db.serverDate() }
-    })
-    return res._id
+    try {
+      const res = await db.collection('notices').add({
+        data: { ...data, status: 'active', createTime: db.serverDate(), updateTime: db.serverDate() }
+      })
+      return res._id
+    } catch (err) {
+      console.error('[api.noticeApi.create]', err)
+      throw err
+    }
   },
 
   // 更新公告
   update: async (noticeId, data) => {
-    await db.collection('notices').doc(noticeId).update({ data: { ...data, updateTime: db.serverDate() } })
+    try {
+      await db.collection('notices').doc(noticeId).update({ data: { ...data, updateTime: db.serverDate() } })
+    } catch (err) {
+      console.error('[api.noticeApi.update]', err)
+      throw err
+    }
   },
 
   // 删除公告
   delete: async (noticeId) => {
-    await db.collection('notices').doc(noticeId).update({ data: { status: 'deleted' } })
+    try {
+      await db.collection('notices').doc(noticeId).update({ data: { status: 'deleted' } })
+    } catch (err) {
+      console.error('[api.noticeApi.delete]', err)
+      throw err
+    }
   },
 
   // 获取公告详情
   getDetail: async (noticeId) => {
-    const res = await db.collection('notices').doc(noticeId).get()
-    return res.data
+    try {
+      const res = await db.collection('notices').doc(noticeId).get()
+      return res.data
+    } catch (err) {
+      console.error('[api.noticeApi.getDetail]', err)
+      throw err
+    }
   }
 }
 
@@ -706,8 +689,10 @@ const discussApi = {
   getList: async (page = 1, pageSize = 10) => {
     const skip = (page - 1) * pageSize
     const query = db.collection('discussions').where({ status: _.neq('deleted') })
-    const countRes = await query.count()
-    const res = await query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    const [countRes, res] = await Promise.all([
+      query.count(),
+      query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    ])
     return { list: res.data, total: countRes.total, hasMore: skip + res.data.length < countRes.total }
   },
 
@@ -717,54 +702,84 @@ const discussApi = {
   },
 
   create: async (data) => {
-    const app = getApp()
-    const userInfo = app.globalData.userInfo || {}
-    const res = await db.collection('discussions').add({
-      data: {
-        ...data,
-        author: userInfo.nickName || '邻居',
-        avatarUrl: userInfo.avatarUrl || '',
-        status: 'discussing',
-        statusText: '讨论中',
-        commentCount: 0,
-        messages: [],
-        voteApprove: 0,
-        voteReject: 0,
-        votedUsers: [],
-        createTime: db.serverDate(),
-        updateTime: db.serverDate()
-      }
-    })
-    return res._id
+    try {
+      const app = getApp()
+      const userInfo = app.globalData.userInfo || {}
+      const res = await db.collection('discussions').add({
+        data: {
+          ...data,
+          author: userInfo.nickName || '邻居',
+          avatarUrl: userInfo.avatarUrl || '',
+          status: 'discussing',
+          statusText: '讨论中',
+          commentCount: 0,
+          messages: [],
+          voteApprove: 0,
+          voteReject: 0,
+          votedUsers: [],
+          createTime: db.serverDate(),
+          updateTime: db.serverDate()
+        }
+      })
+      return res._id
+    } catch (err) {
+      console.error('[api.discussApi.create]', err)
+      throw err
+    }
   },
 
   delete: async (id) => {
-    await db.collection('discussions').doc(id).update({ data: { status: 'deleted', updateTime: db.serverDate() } })
+    try {
+      await db.collection('discussions').doc(id).update({ data: { status: 'deleted', updateTime: db.serverDate() } })
+    } catch (err) {
+      console.error('[api.discussApi.delete]', err)
+      throw err
+    }
   },
 
   // 发送消息（push 到 messages 数组）
   sendMessage: async (discussId, msg) => {
-    await db.collection('discussions').doc(discussId).update({
-      data: {
-        messages: _.push([msg]),
-        commentCount: _.inc(1),
-        updateTime: db.serverDate()
-      }
-    })
+    try {
+      await db.collection('discussions').doc(discussId).update({
+        data: {
+          messages: _.push([msg]),
+          commentCount: _.inc(1),
+          updateTime: db.serverDate()
+        }
+      })
+    } catch (err) {
+      console.error('[api.discussApi.sendMessage]', err)
+      throw err
+    }
   },
 
   // 投票
   createVote: async (discussId, voteData) => {
-    await db.collection('discussions').doc(discussId).update({
-      data: { vote: _.set(voteData), voteApprove: 0, voteReject: 0, votedUsers: [], updateTime: db.serverDate() }
-    })
+    try {
+      await db.collection('discussions').doc(discussId).update({
+        data: { vote: _.set(voteData), voteApprove: 0, voteReject: 0, votedUsers: [], updateTime: db.serverDate() }
+      })
+    } catch (err) {
+      console.error('[api.discussApi.createVote]', err)
+      throw err
+    }
   },
 
   doVote: async (discussId, openid, type) => {
-    const incField = type === 'approve' ? 'voteApprove' : 'voteReject'
-    await db.collection('discussions').doc(discussId).update({
-      data: { [incField]: _.inc(1), votedUsers: _.push([openid]), updateTime: db.serverDate() }
-    })
+    try {
+      // 先检查是否已投票，防止重复投票
+      const doc = await db.collection('discussions').doc(discussId).get()
+      const votedUsers = doc.data.votedUsers || []
+      if (votedUsers.includes(openid)) return false
+      const incField = type === 'approve' ? 'voteApprove' : 'voteReject'
+      await db.collection('discussions').doc(discussId).update({
+        data: { [incField]: _.inc(1), votedUsers: _.addToSet(openid), updateTime: db.serverDate() }
+      })
+      return true
+    } catch (err) {
+      console.error('[api.discussApi.doVote]', err)
+      throw err
+    }
   }
 }
 
@@ -776,28 +791,38 @@ const carpoolApi = {
     const { page = 1, pageSize = 10 } = params
     const skip = (page - 1) * pageSize
     const query = db.collection('carpools').where({ status: _.neq('deleted') })
-    const countRes = await query.count()
-    const res = await query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    const [countRes, res] = await Promise.all([
+      query.count(),
+      query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    ])
+    res.data = await enrichWithUserInfo(res.data)
     return { list: res.data, total: countRes.total, hasMore: skip + res.data.length < countRes.total }
   },
 
   create: async (data) => {
-    const app = getApp()
-    const userInfo = app.globalData.userInfo || {}
-    const res = await db.collection('carpools').add({
-      data: {
-        ...data,
-        userInfo: { nickName: userInfo.nickName || '邻居', avatarUrl: userInfo.avatarUrl || '' },
-        status: 'active',
-        createTime: db.serverDate(),
-        updateTime: db.serverDate()
-      }
-    })
-    return res._id
+    try {
+      const res = await db.collection('carpools').add({
+        data: {
+          ...data,
+          status: 'active',
+          createTime: db.serverDate(),
+          updateTime: db.serverDate()
+        }
+      })
+      return res._id
+    } catch (err) {
+      console.error('[api.carpoolApi.create]', err)
+      throw err
+    }
   },
 
   delete: async (id) => {
-    await db.collection('carpools').doc(id).update({ data: { status: 'deleted', updateTime: db.serverDate() } })
+    try {
+      await db.collection('carpools').doc(id).update({ data: { status: 'deleted', updateTime: db.serverDate() } })
+    } catch (err) {
+      console.error('[api.carpoolApi.delete]', err)
+      throw err
+    }
   }
 }
 
@@ -809,8 +834,10 @@ const activityApi = {
     const { page = 1, pageSize = 10 } = params
     const skip = (page - 1) * pageSize
     const query = db.collection('activities').where({ status: _.neq('deleted') })
-    const countRes = await query.count()
-    const res = await query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    const [countRes, res] = await Promise.all([
+      query.count(),
+      query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    ])
     return { list: res.data, total: countRes.total, hasMore: skip + res.data.length < countRes.total }
   },
 
@@ -820,22 +847,47 @@ const activityApi = {
   },
 
   create: async (data) => {
-    const res = await db.collection('activities').add({
-      data: { ...data, status: 'active', joinCount: 0, joinedBy: [], createTime: db.serverDate(), updateTime: db.serverDate() }
-    })
-    return res._id
+    try {
+      const res = await db.collection('activities').add({
+        data: { ...data, status: 'active', joinCount: 0, joinedBy: [], createTime: db.serverDate(), updateTime: db.serverDate() }
+      })
+      return res._id
+    } catch (err) {
+      console.error('[api.activityApi.create]', err)
+      throw err
+    }
   },
 
   join: async (activityId, openid) => {
-    await db.collection('activities').doc(activityId).update({
-      data: { joinedBy: _.push([openid]), joinCount: _.inc(1), updateTime: db.serverDate() }
-    })
+    try {
+      // 先检查是否已报名，避免重复
+      const doc = await db.collection('activities').doc(activityId).get()
+      const joinedBy = doc.data.joinedBy || []
+      if (joinedBy.includes(openid)) return false
+      await db.collection('activities').doc(activityId).update({
+        data: { joinedBy: _.addToSet(openid), joinCount: _.inc(1), updateTime: db.serverDate() }
+      })
+      return true
+    } catch (err) {
+      console.error('[api.activityApi.join]', err)
+      throw err
+    }
   },
 
   cancelJoin: async (activityId, openid) => {
-    await db.collection('activities').doc(activityId).update({
-      data: { joinedBy: _.pull(openid), joinCount: _.inc(-1), updateTime: db.serverDate() }
-    })
+    try {
+      // 先检查是否已报名，避免未报名时误减计数
+      const doc = await db.collection('activities').doc(activityId).get()
+      const joinedBy = doc.data.joinedBy || []
+      if (!joinedBy.includes(openid)) return false
+      await db.collection('activities').doc(activityId).update({
+        data: { joinedBy: _.pull(openid), joinCount: _.inc(-1), updateTime: db.serverDate() }
+      })
+      return true
+    } catch (err) {
+      console.error('[api.activityApi.cancelJoin]', err)
+      throw err
+    }
   }
 }
 
@@ -846,8 +898,10 @@ const timelineApi = {
   getList: async (page = 1, pageSize = 10) => {
     const skip = (page - 1) * pageSize
     const query = db.collection('timeline').where({ status: _.neq('deleted') })
-    const countRes = await query.count()
-    const res = await query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    const [countRes, res] = await Promise.all([
+      query.count(),
+      query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+    ])
     return { list: res.data, total: countRes.total, hasMore: skip + res.data.length < countRes.total }
   },
 
@@ -857,20 +911,25 @@ const timelineApi = {
   },
 
   create: async (data) => {
-    const app = getApp()
-    const userInfo = app.globalData.userInfo || {}
-    const res = await db.collection('timeline').add({
-      data: {
-        ...data,
-        userInfo: { nickName: userInfo.nickName || '邻居', avatarUrl: userInfo.avatarUrl || '' },
-        status: 'active',
-        comments: [],
-        commentCount: 0,
-        createTime: db.serverDate(),
-        updateTime: db.serverDate()
-      }
-    })
-    return res._id
+    try {
+      const app = getApp()
+      const userInfo = app.globalData.userInfo || {}
+      const res = await db.collection('timeline').add({
+        data: {
+          ...data,
+          userInfo: { nickName: userInfo.nickName || '邻居', avatarUrl: userInfo.avatarUrl || '' },
+          status: 'active',
+          comments: [],
+          commentCount: 0,
+          createTime: db.serverDate(),
+          updateTime: db.serverDate()
+        }
+      })
+      return res._id
+    } catch (err) {
+      console.error('[api.timelineApi.create]', err)
+      throw err
+    }
   },
 
   // 内嵌评论
@@ -880,25 +939,30 @@ const timelineApi = {
   },
 
   addComment: async (timelineId, content) => {
-    const app = getApp()
-    const userInfo = app.globalData.userInfo || {}
-    const now = Date.now()
-    const newComment = {
-      _id: now.toString() + '_' + Math.random().toString(36).substr(2, 6),
-      userId: app.globalData.openid || '',
-      nickName: userInfo.nickName || '邻居',
-      avatar: userInfo.avatarUrl || '',
-      content,
-      time: now
-    }
-    await db.collection('timeline').doc(timelineId).update({
-      data: {
-        comments: _.push([newComment]),
-        commentCount: _.inc(1),
-        updateTime: db.serverDate()
+    try {
+      const app = getApp()
+      const userInfo = app.globalData.userInfo || {}
+      const now = Date.now()
+      const newComment = {
+        _id: now.toString() + '_' + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10),
+        _openid: app.globalData.openid || '',
+        nickName: userInfo.nickName || '邻居',
+        avatar: userInfo.avatarUrl || '',
+        content,
+        time: now
       }
-    })
-    return newComment
+      await db.collection('timeline').doc(timelineId).update({
+        data: {
+          comments: _.push([newComment]),
+          commentCount: _.inc(1),
+          updateTime: db.serverDate()
+        }
+      })
+      return newComment
+    } catch (err) {
+      console.error('[api.timelineApi.addComment]', err)
+      throw err
+    }
   }
 }
 

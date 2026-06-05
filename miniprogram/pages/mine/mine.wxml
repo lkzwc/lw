@@ -36,6 +36,17 @@
     </view>
   </view>
 
+  <!-- 封禁提示（已登录 + 被封禁时显示） -->
+  <view class="ban-banner" wx:if="{{isLoggedIn && isBanned}}">
+    <view class="ban-banner-icon">
+      <text class="iconfont icon-baojing"></text>
+    </view>
+    <view class="ban-banner-text">
+      <text class="ban-banner-title">账号已被限制</text>
+      <text class="ban-banner-desc">您只能浏览内容，无法发布、评论或参与互动</text>
+    </view>
+  </view>
+
   <!-- 数据统计（已登录） -->
   <view class="stats-card" wx:if="{{isLoggedIn}}">
     <view class="stat" bindtap="onMyPostsTap">

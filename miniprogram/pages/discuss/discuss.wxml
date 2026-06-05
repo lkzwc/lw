@@ -48,7 +48,7 @@
   </view>
 
   <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{topics.length === 0}}">
+  <view class="empty-state" wx:if="{{topics.length === 0 && !loading}}">
     <text class="iconfont icon-pinglun icon-xxxl"></text>
     <text class="empty-text">暂无议事议题</text>
     <text class="empty-hint">点击右下角发起第一个议题吧</text>
@@ -80,6 +80,17 @@
     <view class="form-section">
       <textarea class="form-textarea" placeholder="请输入议题内容..." value="{{publishForm.content}}" bindinput="onContentInput" maxlength="200" auto-height></textarea>
       <text class="form-count">{{publishForm.content.length || 0}}/200</text>
+    </view>
+    <!-- 结束日期 -->
+    <view class="form-section">
+      <view class="form-label">结束日期（选填）</view>
+      <picker mode="date" start="{{todayStr}}" bindchange="onEndDateChange">
+        <view class="form-picker">
+          <text class="{{endDateText ? '' : 'placeholder'}}">{{endDateText || '请选择结束日期'}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+      <text class="form-hint" wx:if="{{!endDateText}}">不填则不过期，到期后议题变为只读</text>
     </view>
   </view>
 </mp-half-screen-dialog>

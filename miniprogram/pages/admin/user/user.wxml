@@ -1,0 +1,86 @@
+<!--pages/admin/user/user.wxml-->
+<view class="page">
+  <!-- 自定义导航栏 -->
+  <view class="custom-nav">
+    <view class="nav-placeholder" style="height: {{statusBarHeight || 0}}px;"></view>
+    <view class="nav-bar">
+      <view class="nav-back" bindtap="onBackTap">
+        <text class="nav-back-icon">‹</text>
+      </view>
+      <text class="nav-title">用户管理</text>
+      <view class="nav-right"></view>
+    </view>
+  </view>
+  <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
+
+  <!-- 统计条 -->
+  <view class="stat-bar">
+    <view class="stat-pill">
+      <text class="stat-pill-num">{{totalCount}}</text>
+      <text class="stat-pill-label">全部用户</text>
+    </view>
+    <view class="stat-pill stat-pill--red">
+      <text class="stat-pill-num">{{bannedCount}}</text>
+      <text class="stat-pill-label">已封禁</text>
+    </view>
+  </view>
+
+  <!-- 搜索栏 -->
+  <view class="search-bar">
+    <text class="iconfont icon-sousuo icon-sm search-icon"></text>
+    <input
+      class="search-input"
+      placeholder="搜索昵称或住址..."
+      value="{{keyword}}"
+      bindinput="onSearchInput"
+    />
+    <view class="search-clear" wx:if="{{keyword}}" bindtap="onSearchClear">
+      <text class="iconfont icon-guanbi"></text>
+    </view>
+  </view>
+
+  <!-- 用户列表 -->
+  <view class="user-list" wx:if="{{filteredUsers.length > 0}}">
+    <view class="user-card" wx:for="{{filteredUsers}}" wx:key="_id">
+      <view class="user-info" bindtap="">
+        <image class="user-avatar" src="{{item.avatarUrl || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>
+        <view class="user-detail">
+          <view class="user-name-row">
+            <text class="user-name">{{item.nickName}}</text>
+            <view class="ban-badge {{item.isBanned ? 'banned' : 'normal'}}">
+              <text class="ban-badge-text">{{item.isBanned ? '已封禁' : '正常'}}</text>
+            </view>
+          </view>
+          <view class="user-meta">
+            <text class="user-location">{{item.location}}</text>
+            <text class="user-time">{{item.createTimeStr}}</text>
+          </view>
+        </view>
+      </view>
+      <view
+        class="ban-btn {{item.isBanned ? 'unban' : 'ban'}}"
+        bindtap="onToggleBan"
+        data-id="{{item._id}}"
+        data-index="{{index}}"
+      >
+        <text class="ban-btn-text">{{item.isBanned ? '解封' : '封禁'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:if="{{!loading && filteredUsers.length === 0}}">
+    <view class="empty-icon">
+      <view class="empty-icon-inner">
+        <text class="iconfont icon-yonghu icon-xxl"></text>
+      </view>
+    </view>
+    <text class="empty-title">{{keyword ? '未找到匹配用户' : '暂无用户数据'}}</text>
+    <text class="empty-hint">{{keyword ? '换个关键词试试' : '用户注册后将在此显示'}}</text>
+  </view>
+</view>
+
+<!-- 加载 -->
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

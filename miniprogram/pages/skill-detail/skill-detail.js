@@ -33,16 +33,17 @@ Page({
       // 格式化时间
       skill.createTimeStr = util.formatTime(skill.createTime)
       
-      // 获取分类图标
+      // 获取分类信息
       const cat = config.skillCategories.find(c => c.id === skill.category)
       const categoryIcon = cat ? cat.iconClass : 'icon-pingjia'
+      const categoryName = cat ? cat.name : '技能服务'
 
       // 检查是否已点赞（直接从 likedBy 数组判断）
       const isLiked = app.globalData.isLoggedIn && app.globalData.openid
         ? api.skill.checkLiked(skill, app.globalData.openid)
         : false
       
-      this.setData({ skill, categoryIcon, isLiked, loading: false })
+      this.setData({ skill, categoryIcon, categoryName, isLiked, loading: false })
       
       // 增加浏览量
       this.incrementViewCount(id)
@@ -71,7 +72,7 @@ Page({
 
     const { isLiked, skill } = this.data
     const newIsLiked = !isLiked
-    const newLikeCount = (skill.likeCount || 0) + (newIsLiked ? 1 : -1)
+    const newLikeCount = Math.max(0, (skill.likeCount || 0) + (newIsLiked ? 1 : -1))
 
     // 乐观更新
     this.setData({
@@ -80,7 +81,12 @@ Page({
     })
 
     try {
-      await api.skill.like(this.data.skillId, app.globalData.openid)
+      // 使用服务端返回的真实状态同步
+      const result = await api.skill.like(this.data.skillId, app.globalData.openid)
+      this.setData({
+        isLiked: result.isLiked,
+        'skill.likeCount': result.likeCount
+      })
     } catch (err) {
       // 失败回滚
       console.error('点赞失败', err)

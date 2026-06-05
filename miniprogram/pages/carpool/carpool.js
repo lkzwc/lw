@@ -86,7 +86,8 @@ Page({
       timeStr: item.timeStr || '',
       seats: item.seats || 0,
       phone: item.phone || '',
-      userName: item.userName || '邻居'
+      userName: (item.userInfo && item.userInfo.nickName) || '邻居',
+      avatarUrl: (item.userInfo && item.userInfo.avatarUrl) || ''
     }))
   },
 
@@ -140,22 +141,8 @@ Page({
 
   // ========== 发布弹窗 ==========
   onPublishTap: function () {
-    if (!app.globalData.userInfo) {
-      wx.showModal({
-        title: '提示',
-        content: '发布路线需要先登录',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({
-              url: '/pages/mine/mine'
-            })
-          }
-        }
-      })
-      return
-    }
-    
+    if (!util.requireLogin('发布路线')) return
+
     this.setData({ showPublishDialog: true })
   },
 
@@ -237,7 +224,15 @@ Page({
 
     try {
       const { publishForm } = this.data
-      const userInfo = app.globalData.userInfo || {}
+
+      // 内容安全检测
+      const routeText = publishForm.start.trim() + ' ' + publishForm.end.trim()
+      const safe = await util.checkContentSecurity(routeText)
+      if (!safe) {
+        wx.hideLoading()
+        util.showToast('内容包含敏感信息，请修改后重试')
+        return
+      }
 
       await api.carpool.create({
         type: publishForm.type,
@@ -246,10 +241,7 @@ Page({
         timeStr: publishForm.type === 'once' ? publishForm.timeStr : publishForm.schedule.trim(),
         schedule: publishForm.schedule.trim(),
         seats: publishForm.seats,
-        phone: publishForm.phone.trim(),
-        userName: userInfo.nickName || '邻居',
-        avatarUrl: userInfo.avatarUrl || '',
-        status: 'active'
+        phone: publishForm.phone.trim()
       })
 
       wx.hideLoading()

@@ -1,89 +1,136 @@
 <!--pages/community/community.wxml - 按设计图重构-->
 <view class="community-page">
-  <!-- 顶部标题栏 -->
-  <view class="page-header">
-    <!-- 背景图 -->
-    <image class="page-header-bg" src="/assets/images/homebg.jpeg" mode="aspectFill"></image>
-    <!-- 渐变蒙层 -->
-    <view class="page-header-mask"></view>
-    <!-- 动态光效 -->
-    <view class="page-header-glow"></view>
+  <!-- 固定头部：标题栏 + 搜索栏（放在 scroll-view 外部，避免 sticky 在长列表中失效） -->
+  <view class="sticky-header">
+    <!-- 背景图层 -->
+    <image class="sticky-bg" src="/assets/images/homebg.jpeg" mode="aspectFill"></image>
+    <view class="sticky-bg-overlay"></view>
+
     <!-- 内容层 -->
-    <view class="header-content">
-      <text class="page-title">社区动态</text>
-      <text class="page-subtitle">分享生活，连接邻里</text>
+    <view class="sticky-inner">
+      <view class="status-bar" style="height: {{statusBarHeight || 0}}px;"></view>
+
+      <!-- 标题栏 -->
+      <view class="title-bar">
+        <view class="title-left">
+          <text class="page-title">社区动态</text>
+          <text class="page-subtitle">分享生活，连接邻里</text>
+        </view>
+      </view>
+
       <!-- 搜索栏 -->
-      <view class="search-bar" bindtap="onSearchTap" style="margin-top: 24rpx;">
-        <text class="iconfont icon-sousuo icon-md"></text>
-        <text class="search-placeholder">搜索帖子、话题...</text>
+      <view class="search-bar-wrap {{keyword ? 'search-active' : ''}}">
+        <view class="search-bar">
+          <text class="iconfont icon-sousuo icon-md"></text>
+          <input
+            class="search-input"
+            placeholder="搜索帖子、话题..."
+            value="{{keyword}}"
+            bindinput="onSearchInput"
+            bindfocus="onSearchFocus"
+            confirm-type="search"
+          />
+          <view class="search-clear" wx:if="{{keyword}}" catchtap="onSearchClear">
+            <text class="iconfont icon-guanbi"></text>
+          </view>
+        </view>
       </view>
     </view>
   </view>
 
-  <!-- 帖子列表 -->
-  <view class="posts-list">
-    <view class="post-card" wx:for="{{posts}}" wx:key="_id" bindtap="onPostTap" data-id="{{item._id}}" data-index="{{index}}">
-      <view class="post-header">
-        <image class="post-avatar" src="{{item.userInfo.avatarUrl || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>
-        <view class="post-user">
-          <text class="post-name">{{item.userInfo.nickName}}</text>
-          <text class="post-time">{{item.timeStr}}</text>
-        </view>
-        <view class="post-tag" wx:if="{{item.tag}}">#{{item.tag}}</view>
-      </view>
+  <!-- 可滚动内容区 -->
+  <scroll-view
+    class="community-scroll"
+    scroll-y
+    enhanced
+    show-scrollbar="{{false}}"
+    refresher-enabled
+    refresher-triggered="{{refreshing}}"
+    bindrefresherrefresh="onPullDownRefresh"
+    bindscrolltolower="onScrollToLower"
+  >
+    <!-- 搜索结果提示 -->
+    <view class="search-result-hint" wx:if="{{searchMode}}">
+      <text>搜索 "{{keyword}}" 结果 {{searchPosts.length}} 条</text>
+    </view>
 
-      <text class="post-content">{{item.content}}</text>
-
-      <!-- 图片 -->
-      <view class="post-images" wx:if="{{item.images && item.images.length > 0}}">
-        <image
-          class="post-image {{item.images.length === 1 ? 'single' : ''}}"
-          wx:for="{{item.images}}"
-          wx:for-item="img"
-          wx:key="*this"
-          src="{{img}}"
-          mode="aspectFill"
-          catchtap="onImageTap"
-          data-images="{{item.images}}"
-          data-current="{{img}}"
-        ></image>
-      </view>
-
-      <!-- 互动区 -->
-      <view class="post-footer">
-        <view class="post-stat {{item.isLiked ? 'liked' : ''}}" catchtap="onLikeTap" data-id="{{item._id}}">
-          <text class="iconfont {{item.isLiked ? 'icon-dianzan1' : 'icon-dianzan'}} icon-lg"></text>
-          <text class="stat-num">{{item.likeCount || 0}}</text>
+    <!-- 帖子列表 -->
+    <view class="posts-list">
+      <view class="post-card" wx:for="{{searchMode ? searchPosts : posts}}" wx:key="_id" bindtap="onPostTap" data-id="{{item._id}}" data-index="{{index}}" data-search="{{searchMode}}">
+        <view class="post-header">
+          <image class="post-avatar" src="{{item.userInfo.avatarUrl || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>
+          <view class="post-user">
+            <text class="post-name">{{item.userInfo.nickName}}</text>
+            <text class="post-time">{{item.timeStr}}</text>
+          </view>
+          <!-- 多标签展示：优先 tags 数组，兜底 tag 单字段 -->
+          <view class="post-tags" wx:if="{{(item.tags && item.tags.length > 0) || item.tag}}">
+            <view
+              class="post-tag"
+              wx:for="{{item.tags && item.tags.length > 0 ? item.tags : [item.tag]}}"
+              wx:key="*this"
+            >#{{item}}</view>
+          </view>
         </view>
-        <view class="post-stat" catchtap="onCommentBtnTap" data-id="{{item._id}}" data-index="{{index}}">
-          <text class="iconfont icon-pinglun icon-lg"></text>
-          <text class="stat-num">{{item.commentCount || 0}}</text>
+
+        <text class="post-content">{{item.content}}</text>
+
+        <!-- 图片 -->
+        <view class="post-images" wx:if="{{item.images && item.images.length > 0}}">
+          <image
+            class="post-image {{item.images.length === 1 ? 'single' : ''}}"
+            wx:for="{{item.images}}"
+            wx:for-item="img"
+            wx:key="*this"
+            src="{{img}}"
+            mode="aspectFill"
+            catchtap="onImageTap"
+            data-images="{{item.images}}"
+            data-current="{{img}}"
+          ></image>
         </view>
-        <button class="post-stat share-btn" open-type="share" catchtap="stopPropagation">
-          <text class="iconfont icon-zhuanfa icon-lg"></text>
-          <text class="stat-num">转发</text>
-        </button>
+
+        <!-- 互动区 -->
+        <view class="post-footer">
+          <view class="post-stat {{item.isLiked ? 'liked' : ''}}" catchtap="onLikeTap" data-id="{{item._id}}">
+            <text class="iconfont {{item.isLiked ? 'icon-dianzan1' : 'icon-dianzan'}} icon-lg"></text>
+            <text class="stat-num">{{item.likeCount || 0}}</text>
+          </view>
+          <view class="post-stat" catchtap="onCommentBtnTap" data-id="{{item._id}}" data-index="{{index}}" data-search="{{searchMode}}">
+            <text class="iconfont icon-pinglun icon-lg"></text>
+            <text class="stat-num">{{item.commentCount || 0}}</text>
+          </view>
+          <button class="post-stat share-btn" open-type="share" catchtap="stopPropagation">
+            <text class="iconfont icon-zhuanfa icon-lg"></text>
+            <text class="stat-num">转发</text>
+          </button>
+        </view>
       </view>
     </view>
-  </view>
 
-  <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{posts.length === 0 && !loading}}">
-    <text class="iconfont icon-tiezhi icon-xxxl"></text>
-    <text class="empty-text">暂无帖子</text>
-    <text class="empty-hint">点击右下角发布第一条帖子</text>
-  </view>
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{!loading && !searchMode && posts.length === 0}}">
+      <text class="iconfont icon-tiezhi icon-xxxl"></text>
+      <text class="empty-text">暂无帖子</text>
+      <text class="empty-hint">点击右下角发布第一条帖子</text>
+    </view>
+    <view class="empty-state" wx:if="{{!loading && searchMode && searchPosts.length === 0}}">
+      <text class="iconfont icon-tiezhi icon-xxxl"></text>
+      <text class="empty-text">未找到相关帖子</text>
+      <text class="empty-hint">换个关键词试试</text>
+    </view>
 
-  <!-- 加载更多 -->
-  <view class="load-more" wx:if="{{posts.length > 0 && hasMore}}">
-    <text>{{loadingMore ? '加载中...' : '上拉加载更多'}}</text>
-  </view>
+    <!-- 加载更多 -->
+    <view class="load-more" wx:if="{{posts.length > 0 && currentHasMore}}">
+      <text>{{loadingMore ? '加载中...' : '上拉加载更多'}}</text>
+    </view>
 
-  <!-- 没有更多 -->
-  <view class="no-more" wx:if="{{posts.length > 0 && !hasMore}}">
-    <text>没有更多了</text>
-  </view>
+    <!-- 没有更多 -->
+    <view class="no-more" wx:if="{{posts.length > 0 && !currentHasMore}}">
+      <text>没有更多了</text>
+    </view>
 
+  </scroll-view>
 </view>
 
 <!-- 发布按钮 -->
@@ -203,5 +250,6 @@
 </mp-half-screen-dialog>
 
 <!-- 加载状态 -->
-<loading wx:if="{{loading}}"></loading>
-
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

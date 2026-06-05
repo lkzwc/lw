@@ -2,25 +2,30 @@
 const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
+const dayjs = require('dayjs')
 
 Page({
   data: {
     topics: [],
     loading: true,
     statusBarHeight: 20,
+    todayStr: '',
+    endDateText: '',
 
     // 发布弹窗
     showPublishDialog: false,
     submitting: false,
     canSubmit: false,
     publishForm: {
-      content: ''
+      content: '',
+      endDate: 0
     }
   },
 
   onLoad: function () {
     const sysInfo = wx.getSystemInfoSync()
-    this.setData({ statusBarHeight: sysInfo.statusBarHeight })
+    const todayStr = dayjs().format('YYYY-MM-DD')
+    this.setData({ statusBarHeight: sysInfo.statusBarHeight, todayStr })
     this.loadTopics()
   },
 
@@ -46,22 +51,33 @@ Page({
 
   // 格式化议题展示字段
   formatTopics: function (topics) {
+    const now = Date.now()
     const statusMap = {
       discussing: '讨论中',
       voting: '投票中',
-      resolved: '已解决'
+      resolved: '已解决',
+      expired: '已过期'
     }
 
-    return topics.map(item => ({
-      ...item,
-      title: item.title || '',
-      description: item.description || item.desc || '',
-      statusText: item.statusText || statusMap[item.status] || '讨论中',
-      author: item.author || item.userName || '邻居',
-      avatar: item.avatar || item.avatarUrl || '',
-      createTime: item.createTime ? util.formatDate(item.createTime, 'MM-DD HH:mm') : '',
-      commentCount: item.commentCount || 0
-    }))
+    return topics.map(item => {
+      // 判断是否过期：endDate 是毫秒时间戳
+      const isExpired = item.endDate && item.endDate > 0 && now >= item.endDate
+      const endDateText = item.endDate > 0 ? util.formatEndDate(item.endDate) : ''
+      return {
+        ...item,
+        title: item.title || '',
+        description: item.description || item.desc || '',
+        statusText: isExpired ? '已过期' : (item.statusText || statusMap[item.status] || '讨论中'),
+        status: isExpired ? 'expired' : (item.status || 'discussing'),
+        author: item.author || item.userName || '邻居',
+        avatar: item.avatar || item.avatarUrl || '',
+        createTime: item.createTime ? util.formatDate(item.createTime, 'MM-DD HH:mm') : '',
+        commentCount: item.commentCount || 0,
+        endDate: item.endDate || 0,
+        endDateText,
+        isExpired
+      }
+    })
   },
 
   // 点击议题 → 跳转详情
@@ -74,23 +90,12 @@ Page({
 
   // 打开发布弹窗
   onPublishTap: function () {
-    if (!app.globalData.isLoggedIn || !app.globalData.openid) {
-      wx.showModal({
-        title: '提示',
-        content: '发起议题需要先登录',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({ url: '/pages/mine/mine' })
-          }
-        }
-      })
-      return
-    }
+    if (!util.requireLogin('发起议题')) return
 
     this.setData({
       showPublishDialog: true,
-      publishForm: { content: '' },
+      publishForm: { content: '', endDate: 0 },
+      endDateText: '',
       canSubmit: false
     })
   },
@@ -110,6 +115,18 @@ Page({
     this.setData({ 'publishForm.content': e.detail.value }, this.checkCanSubmit)
   },
 
+  // 选择结束日期
+  onEndDateChange: function (e) {
+    const dateStr = e.detail.value  // "2026-06-10"
+    const endDate = dayjs(dateStr).endOf('day').valueOf()
+    // 格式化显示：2026年06月10日
+    const display = dateStr.replace(/-/g, '月').replace(/^(\d{4})月/, '$1年') + '日'
+    this.setData({
+      'publishForm.endDate': endDate,
+      endDateText: display
+    })
+  },
+
   // 提交发布
   onSubmit: async function () {
     if (!this.data.canSubmit || this.data.submitting) return
@@ -117,16 +134,26 @@ Page({
 
     try {
       const { publishForm } = this.data
+      const topicContent = publishForm.content.trim()
+
+      // 内容安全检测
+      const safe = await util.checkContentSecurity(topicContent)
+      if (!safe) {
+        util.showToast('内容包含敏感信息，请修改后重试')
+        return
+      }
 
       await api.discuss.create({
         title: publishForm.content.trim().substring(0, 50),
-        description: publishForm.content.trim()
+        description: publishForm.content.trim(),
+        endDate: publishForm.endDate || 0
       })
 
       util.showToast('发起成功')
       this.setData({
         showPublishDialog: false,
-        publishForm: { content: '' },
+        publishForm: { content: '', endDate: 0 },
+        endDateText: '',
         canSubmit: false
       })
       this.loadTopics()

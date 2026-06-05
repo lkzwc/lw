@@ -2,6 +2,7 @@
 const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
+const dayjs = require('dayjs')
 
 Page({
   data: {
@@ -25,7 +26,8 @@ Page({
     voteApprovePercent: 0,
     voteRejectPercent: 0,
     remainingTime: '',
-    voteEnded: false
+    voteEnded: false,
+    discussionExpired: false
   },
 
   onLoad: function (options) {
@@ -100,6 +102,11 @@ Page({
         voteEnded = this.isDeadlinePassed(voteData.deadline)
       }
 
+      // 判断讨论是否过期（endDate 是毫秒时间戳）
+      const now = Date.now()
+      const discussionExpired = data.endDate && data.endDate > 0 && now >= data.endDate
+      const endDateText = data.endDate > 0 ? util.formatEndDate(data.endDate) : ''
+
       this.setData({
         topic: {
           id: data._id,
@@ -108,8 +115,10 @@ Page({
           author: data.author || '邻居',
           avatar: data.avatarUrl || '',
           createTime: data.createTime ? util.formatDate(data.createTime, 'MM-DD HH:mm') : '',
-          status: data.status || 'discussing',
-          statusText: data.statusText || '讨论中',
+          status: discussionExpired ? 'expired' : (data.status || 'discussing'),
+          statusText: discussionExpired ? '已过期' : (data.statusText || '讨论中'),
+          endDate: data.endDate || 0,
+          endDateText,
           isAuthor: data._openid === openid,
           vote: voteData,
           voteApprove,
@@ -122,6 +131,7 @@ Page({
         voteRejectPercent,
         remainingTime,
         voteEnded,
+        discussionExpired,
         loading: false
       })
 
@@ -158,7 +168,7 @@ Page({
         nickName: item.nickName || '邻居',
         avatar: item.avatar || '',
         content: item.content || '',
-        displayTime: util.formatTime(msgDate, 'HH:mm'),
+        displayTime: util.formatDate(msgDate, 'HH:mm'),
         dateStr: util.formatDate(msgDate, 'MM月DD日 HH:mm'),
         showTime: showTime,
         isMine: item.userId === openid,
@@ -169,8 +179,21 @@ Page({
 
   // ===== 发送消息 =====
   onSend: async function () {
+    // 过期检查
+    if (this.data.discussionExpired) {
+      util.showToast('该议题已过期，无法发表看法')
+      return
+    }
+
     const content = this.data.inputContent.trim()
     if (!content) return
+
+    // 内容安全检测
+    const safe = await util.checkContentSecurity(content)
+    if (!safe) {
+      util.showToast('内容包含敏感信息，请修改后重试')
+      return
+    }
 
     const userInfo = app.globalData.userInfo || {}
     const openid = app.globalData.openid || ''
@@ -192,7 +215,7 @@ Page({
       nickName: newMsg.nickName,
       avatar: newMsg.avatar,
       content: newMsg.content,
-      displayTime: util.formatTime(new Date(now), 'HH:mm'),
+      displayTime: util.formatDate(new Date(now), 'HH:mm'),
       dateStr: util.formatDate(new Date(now), 'MM月DD日 HH:mm'),
       showTime: true,
       isMine: true,
@@ -244,6 +267,10 @@ Page({
 
   // ===== 投票：发起 =====
   onStartVote: function () {
+    if (this.data.discussionExpired) {
+      util.showToast('该议题已过期，无法发起投票')
+      return
+    }
     this.setData({
       showVotePopup: true,
       voteForm: { title: '', deadline: '', timeIndex: [0, 0] }
@@ -312,6 +339,12 @@ Page({
   },
 
   doVote: async function (type) {
+    // 过期检查
+    if (this.data.discussionExpired) {
+      util.showToast('该议题已过期，无法投票')
+      return
+    }
+
     const openid = app.globalData.openid
     if (!openid || !this.data.topic) return
 
@@ -360,15 +393,13 @@ Page({
     const timePart = parts[1] || '20:00'
     const [hours, minutes] = timePart.split(':').map(Number)
 
-    const now = new Date()
-    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0)
-
+    let base = dayjs().hour(hours).minute(minutes).second(0)
     if (datePart === '明天') {
-      target.setDate(target.getDate() + 1)
+      base = base.add(1, 'day')
     } else if (datePart === '后天') {
-      target.setDate(target.getDate() + 2)
+      base = base.add(2, 'day')
     }
-    return target.getTime()
+    return base.valueOf()
   },
 
   // ===== 格式化剩余时间 =====

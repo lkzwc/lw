@@ -26,6 +26,12 @@
         <image class="topic-avatar" src="{{topic.avatar || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>
         <text class="topic-author">{{topic.author}}</text>
         <text class="topic-time">{{topic.createTime}}</text>
+        <text class="topic-end-date" wx:if="{{topic.endDateText}}">截止 {{topic.endDateText}}</text>
+      </view>
+      <!-- 过期提示条 -->
+      <view class="expired-banner" wx:if="{{discussionExpired}}">
+        <text class="iconfont icon-naozhong_huaban1 icon-sm"></text>
+        <text>该议题已过期，仅可查看</text>
       </view>
     </view>
   </view>
@@ -51,8 +57,8 @@
 
     <!-- 底部状态区 -->
     <view class="vote-banner-footer">
-      <!-- 未截止 + 未投票 → 按钮 -->
-      <block wx:if="{{!voteEnded}}">
+      <!-- 未截止 + 未过期 → 按钮 -->
+      <block wx:if="{{!voteEnded && !discussionExpired}}">
         <view class="vote-btns" wx:if="{{!topic.myVote}}">
           <view class="vote-opt-btn approve" bindtap="onVoteApprove">👍 赞成</view>
           <view class="vote-opt-btn reject" bindtap="onVoteReject">👎 反对</view>
@@ -62,15 +68,15 @@
           <text class="vote-remain">{{remainingTime}}</text>
         </view>
       </block>
-      <!-- 已截止 → 仅展示结果 -->
+      <!-- 已截止或已过期 → 仅展示结果 -->
       <block wx:else>
-        <text class="vote-ended-tip">投票已截止</text>
+        <text class="vote-ended-tip">{{discussionExpired ? '讨论已过期' : '投票已截止'}}</text>
       </block>
     </view>
   </view>
 
   <!-- 发起投票按钮 -->
-  <view class="start-vote-btn" wx:if="{{topic && topic.isAuthor && !topic.vote}}" bindtap="onStartVote">
+  <view class="start-vote-btn" wx:if="{{topic && topic.isAuthor && !topic.vote && !discussionExpired}}" bindtap="onStartVote">
     <text class="iconfont icon-pinglun icon-md"></text>
     <text class="btn-text">发起投票</text>
   </view>
@@ -94,8 +100,8 @@
     </view>
   </scroll-view>
 
-  <!-- 输入区域 -->
-  <view class="input-area">
+  <!-- 输入区域（过期后隐藏） -->
+  <view class="input-area" wx:if="{{!discussionExpired}}">
     <view class="input-bar">
       <input class="message-input" placeholder="{{replyTo ? '回复 @' + replyTo.nickName : '发表您的看法...'}}" value="{{inputContent}}" bindinput="onInput" bindblur="onInputBlur" bindconfirm="onSend" />
       <view class="send-btn {{inputContent ? 'active' : ''}}" bindtap="onSend">
@@ -135,4 +141,6 @@
   </view>
 </mp-half-screen-dialog>
 
-<loading wx:if="{{loading}}"></loading>
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

@@ -306,7 +306,7 @@
 
 .type-option.active {
   background: rgba(74, 144, 217, 0.1);
-  border-color: var(--primary-color);
+  border-color: var(--color-primary);
 }
 
 .type-icon {
@@ -316,7 +316,7 @@
 }
 
 .type-option.active .type-icon {
-  color: var(--primary-color);
+  color: var(--color-primary);
 }
 
 .type-text {
@@ -325,7 +325,7 @@
 }
 
 .type-option.active .type-text {
-  color: var(--primary-color);
+  color: var(--color-primary);
   font-weight: 500;
 }
 

@@ -1,6 +1,6 @@
 <!--pages/admin/notice/notice.wxml-->
 <view class="page">
-  <!-- 自定义导航栏 -->
+  <!-- Custom Nav Bar -->
   <view class="custom-nav">
     <view class="nav-placeholder" style="height: {{statusBarHeight || 0}}px;"></view>
     <view class="nav-bar">
@@ -13,31 +13,65 @@
   </view>
   <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
 
-  <!-- 操作栏 -->
-  <view class="action-bar">
-    <text class="count">共 {{totalCount}} 条</text>
-    <button class="add-btn" bindtap="onAddNotice">+ 新增</button>
+  <!-- Stats Bar -->
+  <view class="stats-bar">
+    <view class="stats-item">
+      <text class="stats-value">{{totalCount}}</text>
+      <text class="stats-label">全部公告</text>
+    </view>
   </view>
 
-  <!-- 列表 -->
-  <view class="list">
-    <mp-slideview wx:for="{{notices}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" ext-class="slideview-item">
+  <!-- Action Bar -->
+  <view class="action-bar">
+    <text class="action-hint">左滑可删除</text>
+    <view class="add-btn" bindtap="onAddNotice">
+      <text class="add-btn-icon">+</text>
+      <text class="add-btn-text">新增</text>
+    </view>
+  </view>
+
+  <!-- List -->
+  <view class="list-card" wx:if="{{notices.length > 0}}">
+    <mp-slideview
+      wx:for="{{notices}}"
+      wx:key="_id"
+      show="{{false}}"
+      buttons="{{slideButtons}}"
+      bindbuttontap="onSlideButtonTap"
+      data-index="{{index}}"
+      data-id="{{item._id}}"
+      ext-class="slideview-item"
+    >
       <view class="list-item" bindtap="onEditNotice" data-id="{{item._id}}">
-        <view class="item-title">{{item.title}}</view>
-        <view class="item-row">
-          <text class="item-time">{{item.createTimeStr}}</text>
-          <text class="item-status {{item.status === 'active' ? 'active' : ''}}">{{item.status === 'active' ? '已发布' : '草稿'}}</text>
+        <view class="item-main">
+          <view class="item-title-row">
+            <text class="item-title">{{item.title}}</text>
+            <view class="status-badge {{item.status === 'active' ? 'status-active' : 'status-draft'}}">
+              <text class="status-dot {{item.status === 'active' ? 'dot-active' : 'dot-draft'}}"></text>
+              <text class="status-text">{{item.status === 'active' ? '已发布' : '草稿'}}</text>
+            </view>
+          </view>
+          <view class="item-footer">
+            <text class="item-time">{{item.createTimeStr}}</text>
+          </view>
         </view>
       </view>
     </mp-slideview>
   </view>
 
-  <view class="empty" wx:if="{{!loading && notices.length === 0}}">
-    <text>暂无公告</text>
+  <!-- Empty State -->
+  <view class="empty-state" wx:if="{{!loading && notices.length === 0}}">
+    <view class="empty-icon">
+      <view class="empty-icon-inner">
+        <text class="empty-icon-text">!</text>
+      </view>
+    </view>
+    <text class="empty-title">暂无公告</text>
+    <text class="empty-hint">点击上方「新增」按钮发布第一条公告</text>
   </view>
 </view>
 
-<!-- 半屏弹窗 -->
+<!-- Half-screen Dialog -->
 <mp-half-screen-dialog
   ext-class="notice-dialog"
   show="{{showModal}}"
@@ -51,19 +85,41 @@
   </view>
   <view slot="desc" class="dialog-body">
     <view class="form-section">
-      <input class="form-input" placeholder="公告标题（必填）" value="{{formData.title}}" bindinput="onTitleInput" maxlength="50" />
+      <text class="form-label">公告标题 <text class="required">*</text></text>
+      <input
+        class="form-input"
+        placeholder="请输入公告标题"
+        value="{{formData.title}}"
+        bindinput="onTitleInput"
+        maxlength="50"
+      />
     </view>
     <view class="form-section">
-      <textarea class="form-textarea" placeholder="公告内容（必填）" value="{{formData.content}}" bindinput="onContentInput" maxlength="500" auto-height></textarea>
+      <text class="form-label">公告内容 <text class="required">*</text></text>
+      <textarea
+        class="form-textarea"
+        placeholder="请输入公告内容"
+        value="{{formData.content}}"
+        bindinput="onContentInput"
+        maxlength="500"
+        auto-height
+      ></textarea>
       <view class="word-count">{{formData.content.length || 0}}/500</view>
     </view>
     <view class="form-section">
+      <text class="form-label">发布状态</text>
       <view class="form-switch">
-        <text>{{formData.status === 'active' ? '已发布' : '草稿'}}</text>
+        <view class="switch-info">
+          <text class="switch-label">{{formData.status === 'active' ? '已发布' : '草稿'}}</text>
+          <text class="switch-hint">{{formData.status === 'active' ? '公告将对居民可见' : '仅自己可见'}}</text>
+        </view>
         <switch checked="{{formData.status === 'active'}}" bindchange="onStatusChange" color="#4A90D9" />
       </view>
     </view>
   </view>
 </mp-half-screen-dialog>
 
-<loading wx:if="{{loading}}"></loading>
+<!-- Loading Overlay -->
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

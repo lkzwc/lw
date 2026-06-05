@@ -42,5 +42,7 @@
     <text class="empty-desc">请在 phonebooks 集合维护该期 list</text>
   </view>
 
-  <loading wx:if="{{loading}}"></loading>
+  <view class="loading-overlay" wx:if="{{loading}}">
+    <view class="loading-spinner-ring"></view>
+  </view>
 </view>

@@ -12,6 +12,7 @@ Page({
     isLoggedIn: false,
     userInfo: null,
     isAdmin: false,
+    isBanned: false,
     stats: {
       postCount: 0,
       likeCount: 0,
@@ -50,7 +51,8 @@ Page({
       this.setData({
         isLoggedIn: app.globalData.isLoggedIn,
         userInfo: app.globalData.userInfo,
-        isAdmin: app.globalData.isAdmin
+        isAdmin: app.globalData.isAdmin,
+        isBanned: app.globalData.isBanned
       })
       if (app.globalData.isLoggedIn) {
         this.loadStats()
@@ -83,56 +85,12 @@ Page({
     }
   },
 
-  // 登录 - 纯云端方案，无需授权弹窗
+  // 登录 - 委托给 app.js 统一处理
   onLogin: async function () {
     wx.showLoading({ title: '进入中...' })
 
     try {
-      // 获取 openid
-      const openidRes = await wx.cloud.callFunction({ name: 'getOpenId' })
-      const openid = openidRes.result.openid
-      if (!openid) throw new Error('获取 openid 失败')
-
-      const db = wx.cloud.database()
-      const userRes = await db.collection('users')
-        .where({ _openid: openid })
-        .get()
-
-      if (userRes.data.length > 0) {
-        // 老用户：从云端恢复全部信息
-        const u = userRes.data[0]
-        app.globalData.userInfo = {
-          nickName: u.nickName || '邻居',
-          avatarUrl: u.avatarUrl || '',
-          phase: u.phase || '',
-          building: u.building || ''
-        }
-        app.globalData.isAdmin = !!u.isAdmin
-      } else {
-        // 新用户：创建基础记录（_openid 由系统自动设置，不显式传入）
-        const newUser = {
-          nickName: '邻居',
-          avatarUrl: '',
-          phase: '',
-          building: '',
-          createTime: db.serverDate(),
-          updateTime: db.serverDate()
-        }
-        await db.collection('users').add({ data: newUser })
-        app.globalData.userInfo = {
-          nickName: '邻居',
-          avatarUrl: '',
-          phase: '',
-          building: ''
-        }
-        app.globalData.isAdmin = false
-      }
-
-      app.globalData.openid = openid
-      app.globalData.isLoggedIn = true
-      wx.setStorageSync('userInfo', app.globalData.userInfo)
-      wx.setStorageSync('openid', openid)
-      app.checkAdminStatus(openid)
+      await app.login()
 
       wx.hideLoading()
       this.checkLoginStatus()
@@ -147,6 +105,7 @@ Page({
 
   // 打开编辑弹窗
   onEditTap: function () {
+    if (util.checkBanned()) return
     const { userInfo } = this.data
     
     // 计算选择器的初始值

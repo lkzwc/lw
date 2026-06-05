@@ -1,5 +1,6 @@
 {
   "navigationStyle": "custom",
+  "enablePullDownRefresh": true,
   "usingComponents": {
     "skill-card": "/components/skill-card/skill-card",
     "loading": "/components/loading/loading",

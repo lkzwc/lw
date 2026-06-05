@@ -2,6 +2,7 @@
 const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
+const dayjs = require('dayjs')
 
 Page({
   data: {
@@ -39,9 +40,7 @@ Page({
       }))
       
       // 计算今日新增
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const todayTimestamp = today.getTime()
+      const todayTimestamp = dayjs().startOf('day').valueOf()
       const todayCount = list.filter(item => item.createTime >= todayTimestamp).length
       
       this.setData({

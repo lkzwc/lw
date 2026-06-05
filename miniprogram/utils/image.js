@@ -1,7 +1,7 @@
 /**
  * utils/image.js - 图片压缩 + 上传工具
  *
- * - compress: 使用 canvas 缩放 + wx.compressImage 质量压缩，确保上传文件 < 500KB
+ * - compress: 使用 wx.compressImage 缩放 + 质量压缩，确保上传文件 < 500KB
  * - upload: 压缩后上传到云存储，文件名加 hash 去重
  */
 
@@ -10,47 +10,8 @@ const MAX_COMPRESSED_WIDTH = 720         // 压缩后最大宽度
 const JPEG_QUALITY = 60                  // JPEG 质量 0~100
 
 /**
- * 获取图片信息
- */
-function getImageInfo(filePath) {
-  return new Promise((resolve, reject) => {
-    wx.getImageInfo({
-      src: filePath,
-      success: resolve,
-      fail: reject
-    })
-  })
-}
-
-/**
- * 使用 canvas 缩放图片，返回临时文件路径
- */
-function scaleImage(filePath, targetWidth, targetHeight) {
-  return new Promise((resolve, reject) => {
-    const ctx = wx.createCanvasContext('image_scale_canvas')
-    ctx.clearRect(0, 0, targetWidth, targetHeight)
-    ctx.drawImage(filePath, 0, 0, targetWidth, targetHeight)
-    ctx.draw(false, () => {
-      wx.canvasToTempFilePath({
-        canvasId: 'image_scale_canvas',
-        x: 0,
-        y: 0,
-        width: targetWidth,
-        height: targetHeight,
-        destWidth: targetWidth,
-        destHeight: targetHeight,
-        fileType: 'jpg',
-        quality: JPEG_QUALITY / 100,
-        success: (res) => resolve(res.tempFilePath),
-        fail: reject
-      })
-    })
-  })
-}
-
-/**
  * 压缩图片，返回临时文件路径
- * 策略：先缩放再质量压缩，循环降质直到文件 < MAX_FILE_SIZE
+ * 使用 wx.compressImage 同时处理缩放和质量，循环降质直到文件 < MAX_FILE_SIZE
  */
 async function compress(tempFilePath, { quality = JPEG_QUALITY, maxWidth = MAX_COMPRESSED_WIDTH } = {}) {
   // 云存储 fileID 或 http 链接无需压缩
@@ -59,10 +20,6 @@ async function compress(tempFilePath, { quality = JPEG_QUALITY, maxWidth = MAX_C
   }
 
   const fs = wx.getFileSystemManager()
-  const stats = fs.statSync(tempFilePath)
-
-  // 小于 2MB 且小于目标大小，跳过缩放直接质量压缩
-  const skipScale = stats.size < 2 * 1024 * 1024
   let currentPath = tempFilePath
   let currentQuality = quality
 
@@ -73,34 +30,20 @@ async function compress(tempFilePath, { quality = JPEG_QUALITY, maxWidth = MAX_C
       return currentPath
     }
 
-    if (retry === 0 && !skipScale) {
-      // 第一次：先缩放
-      try {
-        const info = await getImageInfo(currentPath)
-        if (info.width > maxWidth) {
-          const ratio = maxWidth / info.width
-          const scaledPath = await scaleImage(currentPath, maxWidth, Math.floor(info.height * ratio))
-          console.log(`[image] 缩放: ${info.width}×${info.height} → ${maxWidth}×${Math.floor(info.height * ratio)}`)
-          currentPath = scaledPath
-        }
-      } catch (e) {
-        console.warn('[image] 缩放失败，跳过缩放', e)
-      }
-    }
-
-    // 质量压缩
+    // 使用 wx.compressImage 同时处理缩放和质量
     try {
       const res = await new Promise((resolve, reject) => {
         wx.compressImage({
           src: currentPath,
           quality: currentQuality,
           compressedWidth: maxWidth,
+          compressHeight: Math.floor(maxWidth * 0.75), // 大致 4:3 比例
           success: resolve,
           fail: reject
         })
       })
       currentPath = res.tempFilePath
-      currentQuality = Math.max(30, currentQuality - 10) // 逐次降低质量
+      currentQuality = Math.max(30, currentQuality - 10)
     } catch (e) {
       console.warn('[image] compressImage 失败，跳过压缩', e)
       break
@@ -127,7 +70,7 @@ function fileHash(filePath) {
     }
     return Math.abs(hash).toString(36)
   } catch {
-    return Math.random().toString(36).substr(2, 8)
+    return Math.random().toString(36).substring(2, 10)
   }
 }
 
@@ -157,21 +100,30 @@ async function upload(tempFilePath, dir) {
 }
 
 /**
- * 批量上传图片
+ * 批量上传图片（分批并发，最多 3 张同时上传）
  * @param {string[]} filePaths - 本地临时文件路径数组
  * @param {string} dir - 云存储目录
  * @returns {Promise<string[]>} fileID 数组
  */
 async function uploadMultiple(filePaths, dir) {
-  const results = []
-  for (let i = 0; i < filePaths.length; i++) {
-    try {
-      const fileID = await upload(filePaths[i], dir)
-      results.push(fileID)
-    } catch (err) {
-      console.error(`[image] 第 ${i + 1} 张图片上传失败，使用原路径兜底`)
-      results.push(filePaths[i])
-    }
+  const CONCURRENCY = 3
+  const results = new Array(filePaths.length)
+
+  // 分批并发上传
+  for (let i = 0; i < filePaths.length; i += CONCURRENCY) {
+    const batch = filePaths.slice(i, i + CONCURRENCY)
+    const batchResults = await Promise.allSettled(
+      batch.map((fp, idx) => upload(fp, dir))
+    )
+    batchResults.forEach((r, idx) => {
+      const globalIdx = i + idx
+      if (r.status === 'fulfilled') {
+        results[globalIdx] = r.value
+      } else {
+        console.error(`[image] 第 ${globalIdx + 1} 张图片上传失败，使用原路径兜底`)
+        results[globalIdx] = filePaths[globalIdx]
+      }
+    })
   }
   return results
 }

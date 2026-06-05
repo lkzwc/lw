@@ -57,7 +57,6 @@ Page({
     this.loadNotices()
     this.loadSkills()
     this.loadActivities()
-    this.loadWeather()
   },
 
   // 加载公告
@@ -66,7 +65,7 @@ Page({
       const notices = await api.notice.getList(5)
       const processedNotices = notices.map(item => ({
         ...item,
-        dateStr: this.formatDate(item.createTime)
+        dateStr: util.formatDate(item.createTime, 'MM-DD')
       }))
       this.setData({ notices: processedNotices })
     } catch (err) {
@@ -103,7 +102,7 @@ Page({
       const res = await api.activity.getList({ pageSize: 3 })
       const activities = res.list.map(item => ({
         ...item,
-        timeStr: item.time || item.date || this.formatDate(item.createTime),
+        timeStr: item.time || item.date || util.formatDate(item.createTime, 'MM-DD'),
         cover: (item.images && item.images.length > 0) ? item.images[0] : ''
       }))
       this.setData({ activities })
@@ -112,39 +111,11 @@ Page({
     }
   },
 
-  // 格式化日期
-  formatDate: function (timestamp) {
-    if (!timestamp) return ''
-    const d = new Date(timestamp)
-    return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  },
-
-  // 加载天气
-  loadWeather: function () {
-    // TODO: 调用天气API
-    this.setData({
-      weather: {
-        icon: '☀️',
-        temp: 28,
-        desc: '晴',
-        airQuality: '优'
-      }
-    })
-  },
-
   // 公告点击
   onNoticeTap: function (e) {
     const id = e.currentTarget.dataset.id
     wx.navigateTo({
       url: `/pages/notice-detail/notice-detail?id=${id}`
-    })
-  },
-
-  // 扫码
-  onScanTap: function () {
-    wx.scanCode({
-      success: (res) => {
-      }
     })
   },
 

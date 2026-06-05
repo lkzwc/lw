@@ -2,9 +2,7 @@
 const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
-
-// 期号映射
-const PHASE_MAP = { '一期': 'phase1', '二期': 'phase2', '三期': 'phase3', '四期': 'phase4' }
+const config = require('../../utils/config')
 
 Page({
   data: {
@@ -111,23 +109,20 @@ Page({
       util.showToast('请输入评论内容')
       return
     }
-    
-    if (!app.globalData.isLoggedIn) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再评论',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) { wx.switchTab({ url: '/pages/mine/mine' }) }
-        }
-      })
+
+    if (!util.requireLogin('评论')) return
+
+    // 内容安全检测
+    const safe = await util.checkContentSecurity(content)
+    if (!safe) {
+      util.showToast('内容包含敏感信息，请修改后重试')
       return
     }
 
     // 检查期数匹配
     const userPhase = app.globalData.userInfo?.phase
     const timelinePhase = this.data.detail?.phase
-    if (userPhase && timelinePhase && PHASE_MAP[userPhase] !== timelinePhase) {
+    if (userPhase && timelinePhase && config.phaseMap[userPhase] !== timelinePhase) {
       util.showToast('仅可参与所在期的讨论')
       return
     }

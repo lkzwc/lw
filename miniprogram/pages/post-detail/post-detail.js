@@ -124,23 +124,27 @@ Page({
 
   // 点赞
   onLikeTap: async function () {
-    if (!app.globalData.isLoggedIn) {
-      util.showToast('请先登录')
-      return
-    }
+    if (!util.requireLogin('点赞')) return
+
+    // 防止连点
+    if (this._liking) return
+    this._liking = true
     
     try {
-      const isLiked = await api.post.like(this.data.postId, app.globalData.openid)
+      // API 返回 { isLiked, likeCount } 为操作后的真实状态
+      const result = await api.post.like(this.data.postId, app.globalData.openid)
       
       this.setData({
-        isLiked,
-        'post.likeCount': isLiked ? this.data.post.likeCount + 1 : this.data.post.likeCount - 1
+        isLiked: result.isLiked,
+        'post.likeCount': result.likeCount
       })
       // Tier 2 囤票：用户点赞互动，顺带囤一张票（受频率控制）
       subscribe.requestLowFrequencySubscribe()
     } catch (err) {
       console.error('点赞失败', err)
       util.showToast('操作失败')
+    } finally {
+      this._liking = false
     }
   },
 
@@ -154,9 +158,20 @@ Page({
 
   // 分享
   onShareTap: function () {
+    const newCount = (this.data.post.shareCount || 0) + 1
     this.setData({
-      'post.shareCount': this.data.post.shareCount + 1
+      'post.shareCount': newCount
     })
+    // 持久化分享计数到数据库
+    try {
+      const db = wx.cloud.database()
+      const _ = db.command
+      db.collection('posts').doc(this.data.postId).update({
+        data: { shareCount: _.inc(1) }
+      })
+    } catch (err) {
+      console.warn('分享计数持久化失败', err)
+    }
   },
 
   // 更多操作
@@ -213,22 +228,8 @@ Page({
 
   // 提交评论
   onSubmitComment: async function () {
-    if (!app.globalData.isLoggedIn) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再发表评论',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({
-              url: '/pages/mine/mine'
-            })
-          }
-        }
-      })
-      return
-    }
-    
+    if (!util.requireLogin('发表评论')) return
+
     const content = this.data.commentContent.trim()
     if (!content) {
       util.showToast('请输入评论内容')
@@ -421,7 +422,7 @@ Page({
     return {
       title: this.data.post ? this.data.post.content.slice(0, 50) : '邻里圈动态',
       path: `/pages/post-detail/post-detail?id=${this.data.postId}`,
-      imageUrl: this.data.post && this.data.post.images[0]
+      imageUrl: this.data.post && this.data.post.images && this.data.post.images[0]
     }
   },
 

@@ -66,6 +66,15 @@
   line-height: 1.8;
 }
 
+.md-h1 {
+  font-size: 42rpx;
+  font-weight: 700;
+  color: #222;
+  margin: 48rpx 0 24rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 2rpx solid #E8E8E8;
+}
+
 .md-h2 {
   font-size: 36rpx;
   font-weight: 700;
@@ -94,6 +103,26 @@
   color: #333;
 }
 
+.md-italic {
+  font-style: italic;
+  color: #555;
+}
+
+.md-code {
+  font-family: 'Menlo', 'Courier', monospace;
+  font-size: 26rpx;
+  background: #F3F5F9;
+  color: #D63384;
+  padding: 4rpx 10rpx;
+  border-radius: 6rpx;
+}
+
+.md-link {
+  color: #4A90D9;
+  text-decoration: underline;
+}
+
+/* 无序列表 */
 .md-li {
   display: flex;
   align-items: flex-start;
@@ -106,6 +135,7 @@
   margin-right: 12rpx;
   font-size: 28rpx;
   line-height: 1.8;
+  flex-shrink: 0;
 }
 
 .li-text {
@@ -113,6 +143,73 @@
   font-size: 30rpx;
   color: #555;
   line-height: 1.8;
+}
+
+/* 有序列表 */
+.md-oli {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 12rpx;
+  padding-left: 8rpx;
+}
+
+.oli-index {
+  color: #4A90D9;
+  margin-right: 12rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.8;
+  flex-shrink: 0;
+  min-width: 40rpx;
+}
+
+.oli-text {
+  flex: 1;
+  font-size: 30rpx;
+  color: #555;
+  line-height: 1.8;
+}
+
+/* 引用块 */
+.md-blockquote {
+  display: flex;
+  margin: 20rpx 0;
+  background: #F7F9FC;
+  border-radius: 0 12rpx 12rpx 0;
+  padding: 20rpx 24rpx;
+}
+
+.bq-bar {
+  width: 6rpx;
+  background: #4A90D9;
+  border-radius: 3rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.bq-content {
+  flex: 1;
+  font-size: 28rpx;
+  color: #666;
+  line-height: 1.8;
+}
+
+/* 代码块 */
+.md-codeblock {
+  background: #1E1E2E;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  margin: 20rpx 0;
+  overflow-x: auto;
+}
+
+.codeblock-text {
+  font-family: 'Menlo', 'Courier', monospace;
+  font-size: 24rpx;
+  color: #CDD6F4;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .md-image {

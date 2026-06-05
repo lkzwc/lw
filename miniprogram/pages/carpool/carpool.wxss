@@ -52,22 +52,50 @@
 
 .route-card {
   background: #FFFFFF;
-  border-radius: 20rpx;
-  padding: var(--spacing-sm);
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+  border-radius: 24rpx;
+  padding: 28rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.06);
 }
 
+/* 卡片头部：用户 + 类型徽标 */
 .route-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: 24rpx;
+}
+
+.route-user {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.route-avatar {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.route-username {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .route-type {
-  font-size: var(--font-xs);
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  font-size: 22rpx;
   padding: 6rpx 16rpx;
   border-radius: 20rpx;
+  font-weight: 500;
+}
+
+.type-icon {
+  font-size: 24rpx;
 }
 
 .type-long {
@@ -76,28 +104,87 @@
 }
 
 .type-once {
-  background: rgba(74, 144, 217, 0.1);
-  color: #4A90D9;
-}
-
-.route-seats {
-  font-size: var(--font-sm);
-  color: #52C41A;
-  font-weight: 500;
+  background: rgba(255, 107, 53, 0.1);
+  color: #FF6B35;
 }
 
 /* 路线路径 */
 .route-path {
   display: flex;
+  gap: 20rpx;
+  padding: 20rpx 0;
+}
+
+.path-dots {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 8rpx 0;
+  width: 20rpx;
+  flex-shrink: 0;
+  padding-top: 8rpx;
+}
+
+.dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-start {
+  background: #52C41A;
+  box-shadow: 0 0 0 4rpx rgba(82, 196, 26, 0.2);
+}
+
+.dot-end {
+  background: #FF6B35;
+  box-shadow: 0 0 0 4rpx rgba(255, 107, 53, 0.2);
+}
+
+.dot-line {
+  width: 2rpx;
+  flex: 1;
+  background: repeating-linear-gradient(
+    to bottom,
+    #D0D5DD 0,
+    #D0D5DD 6rpx,
+    transparent 6rpx,
+    transparent 12rpx
+  );
+  margin: 4rpx 0;
+  min-height: 32rpx;
+}
+
+.path-labels {
+  flex: 1;
+  min-width: 0;
+}
+
+.path-row {
+  display: flex;
+  align-items: center;
   gap: 12rpx;
+  min-height: 48rpx;
+}
+
+.path-row + .path-row {
+  margin-top: 8rpx;
+}
+
+.path-label {
+  font-size: 22rpx;
+  color: #999;
+  width: 32rpx;
+  text-align: center;
+  flex-shrink: 0;
+  background: #F4F7FB;
+  border-radius: 6rpx;
+  padding: 2rpx 0;
 }
 
 .path-text {
   flex: 1;
-  font-size: var(--font-base);
+  font-size: 30rpx;
   color: var(--text-primary);
   font-weight: 500;
   overflow: hidden;
@@ -106,35 +193,67 @@
   min-width: 0;
 }
 
-.path-arrow {
-  flex-shrink: 0;
-}
-
 /* 路线底部 */
 .route-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 8rpx;
+  padding-top: 20rpx;
   border-top: 1rpx solid #F0F0F0;
 }
 
-.route-time {
+.route-meta {
   display: flex;
   align-items: center;
+  gap: 20rpx;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.meta-text {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+}
+
+.seats-badge {
+  background: rgba(82, 196, 26, 0.08);
+  padding: 4rpx 16rpx;
+  border-radius: 16rpx;
+}
+
+.seats-num {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #52C41A;
+}
+
+.seats-label {
+  font-size: 22rpx;
+  color: #52C41A;
 }
 
 .route-contact {
   display: flex;
   align-items: center;
-  background: rgba(74, 144, 217, 0.1);
-  padding: 8rpx 20rpx;
-  border-radius: 24rpx;
+  background: var(--gradient-primary);
+  padding: 12rpx 28rpx;
+  border-radius: 28rpx;
+  gap: 6rpx;
+  box-shadow: 0 4rpx 12rpx rgba(74, 144, 217, 0.2);
+}
+
+.route-contact .iconfont {
+  color: #FFFFFF;
+  font-size: 26rpx;
 }
 
 .contact-text {
-  font-size: var(--font-sm);
-  color: #4A90D9;
+  font-size: 24rpx;
+  color: #FFFFFF;
   font-weight: 500;
 }
 
@@ -227,7 +346,7 @@
 
 .type-option.active {
   background: rgba(74, 144, 217, 0.1);
-  border-color: var(--primary-color);
+  border-color: var(--color-primary);
 }
 
 .type-option.active .iconfont {
@@ -240,7 +359,7 @@
 }
 
 .type-option.active .type-text {
-  color: var(--primary-color);
+  color: var(--color-primary);
   font-weight: 500;
 }
 

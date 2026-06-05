@@ -1,0 +1,263 @@
+/* pages/admin/carpool/carpool.wxss */
+
+.page {
+  min-height: 100vh;
+  background: #F2F4F8;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
+/* ========== Stats Bar ========== */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 32rpx 8rpx;
+}
+
+.stats-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+}
+
+.stats-value {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1A191E;
+  line-height: 1.2;
+}
+
+.stats-label {
+  font-size: 24rpx;
+  color: #8C8C8C;
+}
+
+/* ========== Action Hint ========== */
+.action-hint-bar {
+  padding: 12rpx 32rpx 20rpx;
+}
+
+.action-hint {
+  font-size: 22rpx;
+  color: #B0B0B0;
+}
+
+/* ========== List Card ========== */
+.list-card {
+  margin: 0 24rpx;
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+}
+
+/* Slideview item styling */
+.slideview-item {
+  border-bottom: 1rpx solid #F0F0F0;
+}
+
+.slideview-item:last-child {
+  border-bottom: none;
+}
+
+.slideview-item .weui-slideview__btn__wrp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slideview-item .weui-slideview__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100% !important;
+}
+
+/* ========== List Item ========== */
+.list-item {
+  display: flex;
+  padding: 24rpx 28rpx;
+  background: #FFFFFF;
+  gap: 20rpx;
+}
+
+.list-item:active {
+  background: #FAFBFD;
+}
+
+/* Avatar */
+.item-left {
+  flex-shrink: 0;
+}
+
+.item-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #F0F4FA;
+}
+
+/* Main Content */
+.item-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  min-width: 0;
+}
+
+.item-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.item-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1A191E;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Type Badge */
+.type-badge {
+  display: flex;
+  align-items: center;
+  padding: 4rpx 14rpx;
+  border-radius: 16rpx;
+  flex-shrink: 0;
+}
+
+.type-long {
+  background: rgba(74, 144, 217, 0.08);
+}
+
+.type-once {
+  background: #F5F5F7;
+}
+
+.type-text {
+  font-size: 20rpx;
+  font-weight: 500;
+}
+
+.type-long .type-text {
+  color: #4A90D9;
+}
+
+.type-once .type-text {
+  color: #8C8C8C;
+}
+
+/* Route */
+.item-route {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.route-start,
+.route-end {
+  font-size: 26rpx;
+  color: #4A4A4A;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200rpx;
+}
+
+.route-arrow {
+  font-size: 24rpx;
+  color: #B0B0B0;
+  flex-shrink: 0;
+}
+
+/* Footer */
+.item-footer {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.item-time {
+  font-size: 22rpx;
+  color: #B0B0B0;
+}
+
+/* ========== Empty State ========== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 120rpx 40rpx 80rpx;
+}
+
+.empty-icon {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: #F0F4FA;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28rpx;
+}
+
+.empty-icon-inner {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: #E4ECF7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-icon-symbol {
+  font-size: 36rpx;
+  color: #4A90D9;
+  font-weight: 700;
+}
+
+.empty-title {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #8C8C8C;
+  margin-bottom: 8rpx;
+}
+
+.empty-hint {
+  font-size: 24rpx;
+  color: #B0B0B0;
+}
+
+/* ========== Loading Overlay ========== */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.loading-spinner-ring {
+  width: 56rpx;
+  height: 56rpx;
+  border: 4rpx solid #E8E8E8;
+  border-top-color: #4A90D9;
+  border-radius: 50%;
+  animation: spinRing 0.8s linear infinite;
+}
+
+@keyframes spinRing {
+  to {
+    transform: rotate(360deg);
+  }
+}

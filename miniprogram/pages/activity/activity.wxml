@@ -88,7 +88,7 @@
     </view>
 
     <!-- 空状态 -->
-    <view class="empty-state" wx:if="{{activities.length === 0}}">
+    <view class="empty-state" wx:if="{{activities.length === 0 && !loading}}">
     <text class="iconfont icon-rili icon-huge"></text>
       <text class="empty-text">当天暂无活动</text>
       <text class="empty-hint">点击右上角发起第一个活动吧</text>

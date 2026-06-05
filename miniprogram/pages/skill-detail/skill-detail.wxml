@@ -15,13 +15,19 @@
 
   <!-- 技能信息 -->
   <view class="skill-card" wx:if="{{skill}}">
-    <!-- 头部：左标题 右报价 -->
-    <view class="skill-header">
-      <view class="skill-title">{{skill.title}}</view>
-      <view class="skill-price">{{skill.price}}</view>
+    <!-- 分类徽标 -->
+    <view class="skill-category-badge">
+      <text class="iconfont {{categoryIcon}} category-badge-icon"></text>
+      <text class="category-badge-name">{{categoryName || '技能服务'}}</text>
     </view>
 
-    <!-- 用户信息 -->
+    <!-- 标题 + 报价 -->
+    <view class="skill-header">
+      <view class="skill-title">{{skill.title}}</view>
+      <view class="skill-price" wx:if="{{skill.price}}">{{skill.price}}</view>
+    </view>
+
+    <!-- 用户信息行 -->
     <view class="skill-user-info">
       <image class="avatar" src="{{skill.userInfo.avatarUrl || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>
       <view class="user-detail">
@@ -30,16 +36,19 @@
       </view>
     </view>
 
+    <!-- 分割线 -->
+    <view class="card-divider"></view>
+
     <!-- 描述 -->
     <view class="skill-desc" wx:if="{{skill.description}}">
-      <view class="desc-label">详细描述</view>
+      <view class="section-label">详细描述</view>
       <text class="desc-content">{{skill.description}}</text>
     </view>
 
-    <!-- 图片 -->
+    <!-- 图片展示 -->
     <view class="skill-images" wx:if="{{skill.images && skill.images.length > 0}}">
-      <view class="images-label">作品展示</view>
-      <view class="image-grid">
+      <view class="section-label">作品展示</view>
+      <view class="image-gallery image-count-{{skill.images.length}}">
         <image 
           wx:for="{{skill.images}}" 
           wx:key="*this" 
@@ -52,16 +61,24 @@
       </view>
     </view>
 
-    <!-- 浏览量 + 点赞数 -->
+    <!-- 统计数据 -->
     <view class="skill-stats">
-      <text class="stat-item"><text class="iconfont icon-liulan stat-icon-inline"></text> {{skill.viewCount || 0}} 次浏览</text>
-      <text class="stat-item"><text class="iconfont icon-aixin stat-icon-inline liked"></text> {{skill.likeCount || 0}} 人点赞</text>
+      <view class="stat-item">
+        <text class="iconfont icon-liulan stat-icon"></text>
+        <text class="stat-num">{{skill.viewCount || 0}}</text>
+        <text class="stat-label">次浏览</text>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item">
+        <text class="iconfont icon-aixin stat-icon liked"></text>
+        <text class="stat-num">{{skill.likeCount || 0}}</text>
+        <text class="stat-label">人点赞</text>
+      </view>
     </view>
   </view>
 
   <!-- 底部操作栏 -->
-  <view class="bottom-bar">
-    <!-- 点赞按钮 -->
+  <view class="bottom-bar" wx:if="{{skill}}">
     <view class="like-btn {{isLiked ? 'liked' : ''}}" bindtap="onLike">
       <text class="iconfont {{isLiked ? 'icon-aixin icon-lg' : 'icon-aixin icon-lg'}}"></text>
       <text class="like-count">{{skill.likeCount || 0}}</text>
@@ -74,4 +91,6 @@
 </view>
 
 <!-- 加载状态 -->
-<loading wx:if="{{loading}}"></loading>
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

@@ -70,7 +70,7 @@
   </view>
 
   <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{timelines.length === 0}}">
+  <view class="empty-state" wx:if="{{timelines.length === 0 && !loading}}">
     <text class="iconfont icon-dingwei icon-xxxl"></text>
     <text class="empty-text">暂无时间线内容</text>
     <text class="empty-hint">点击右下角上报问题</text>

@@ -1,86 +1,219 @@
 <!--pages/admin/skill/skill.wxml-->
 <view class="page">
-  <!-- 自定义导航栏 -->
-  <view class="custom-nav">
-    <view class="nav-placeholder" style="height: {{statusBarHeight || 0}}px;"></view>
+  <!-- Custom Nav Bar -->
+  <view class="nav-wrap">
+    <view class="nav-status" style="height: {{statusBarHeight || 0}}px;"></view>
     <view class="nav-bar">
       <view class="nav-back" bindtap="onBackTap">
-        <text class="nav-back-icon">‹</text>
+        <view class="nav-back-btn">
+          <text class="nav-back-icon">‹</text>
+        </view>
       </view>
       <text class="nav-title">技能管理</text>
       <view class="nav-right"></view>
     </view>
   </view>
-  <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
+  <view class="nav-spacer" style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
 
-  <!-- 统计条 -->
-  <view class="stat-bar">
-    <text>共 {{totalCount}} 条</text>
-    <text>首页展示 {{homeCount}}</text>
+  <!-- Stats Bar -->
+  <view class="stats-bar">
+    <view class="stat-card">
+      <text class="stat-num">{{totalCount}}</text>
+      <text class="stat-label">全部技能</text>
+    </view>
+    <view class="stat-card stat-card-accent">
+      <text class="stat-num">{{homeCount}}</text>
+      <text class="stat-label">首页展示</text>
+    </view>
   </view>
 
-  <!-- 列表 -->
-  <view class="list">
-    <mp-slideview wx:for="{{skills}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" ext-class="slideview-item">
-      <view class="list-item" bindtap="onEditSkill" data-id="{{item._id}}">
-        <view class="item-row">
-          <text class="item-title">{{item.title}}</text>
-          <text class="item-price">¥{{item.price}}/{{item.unit || '次'}}</text>
+  <!-- Skill List -->
+  <view class="list-wrap">
+    <mp-slideview
+      wx:for="{{skills}}"
+      wx:key="_id"
+      show="{{false}}"
+      buttons="{{slideButtons}}"
+      bindbuttontap="onSlideButtonTap"
+      data-index="{{index}}"
+      data-id="{{item._id}}"
+      ext-class="slideview-item"
+    >
+      <view class="skill-card" bindtap="onEditSkill" data-id="{{item._id}}">
+        <!-- Left: Avatar -->
+        <view class="card-avatar-wrap">
+          <image
+            class="card-avatar"
+            src="{{item.userInfo.avatarUrl || '/assets/icons/avatar.png'}}"
+            mode="aspectFill"
+          />
         </view>
-        <view class="item-row sub">
-          <text class="item-user">{{item.userInfo.nickName || '邻居'}}</text>
-          <text class="item-category">{{item.category}}</text>
+
+        <!-- Center: Info -->
+        <view class="card-info">
+          <view class="card-row-top">
+            <text class="card-title">{{item.title}}</text>
+            <view class="card-price-capsule">
+              <text class="card-price-symbol">¥</text>
+              <text class="card-price-value">{{item.price}}</text>
+              <text class="card-price-unit">/{{item.unit || '次'}}</text>
+            </view>
+          </view>
+          <view class="card-row-bottom">
+            <view class="card-meta">
+              <text class="card-user">{{item.userInfo.nickName || '邻居'}}</text>
+              <view class="card-category-badge">
+                <text class="card-category-text">{{item.category}}</text>
+              </view>
+            </view>
+            <view class="card-actions">
+              <view
+                class="home-badge {{item.showHome ? 'home-badge-on' : 'home-badge-off'}}"
+                catchtap="onToggleHome"
+                data-id="{{item._id}}"
+              >
+                <text class="home-badge-text">首页</text>
+              </view>
+            </view>
+          </view>
         </view>
       </view>
     </mp-slideview>
   </view>
 
-  <view class="empty" wx:if="{{!loading && skills.length === 0}}">
-    <text>暂无数据</text>
+  <!-- Empty State -->
+  <view class="empty-state" wx:if="{{!loading && skills.length === 0}}">
+    <view class="empty-icon-wrap">
+      <text class="empty-icon">📋</text>
+    </view>
+    <text class="empty-title">暂无技能数据</text>
+    <text class="empty-desc">下拉刷新试试</text>
   </view>
 </view>
 
-<!-- 编辑弹窗 -->
-<view class="modal-mask" wx:if="{{showModal}}" bindtap="onCloseModal">
-  <view class="modal" catchtap="">
-    <view class="modal-head">
+<!-- Edit Modal -->
+<view class="modal-overlay" wx:if="{{showModal}}" bindtap="onCloseModal">
+  <view class="modal-container" catchtap="">
+    <!-- Modal Header -->
+    <view class="modal-header">
       <text class="modal-title">编辑技能</text>
-      <text class="modal-close" bindtap="onCloseModal">×</text>
-    </view>
-    <view class="modal-body">
-      <view class="form-row">
-        <text class="label">标题</text>
-        <input class="input" placeholder="技能标题" value="{{formData.title}}" bindinput="onTitleInput" />
+      <view class="modal-close-btn" bindtap="onCloseModal">
+        <text class="modal-close-icon">×</text>
       </view>
-      <view class="form-row">
-        <text class="label">分类</text>
+    </view>
+
+    <!-- Modal Body -->
+    <scroll-view class="modal-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <!-- Title -->
+      <view class="form-group">
+        <text class="form-label">技能标题</text>
+        <view class="form-input-wrap">
+          <input
+            class="form-input"
+            placeholder="请输入技能标题"
+            placeholder-class="form-placeholder"
+            value="{{formData.title}}"
+            bindinput="onTitleInput"
+          />
+        </view>
+      </view>
+
+      <!-- Category -->
+      <view class="form-group">
+        <text class="form-label">分类</text>
         <picker mode="selector" range="{{categories}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
-          <view class="picker">{{formData.category || '选择分类'}} ></view>
+          <view class="form-picker-wrap">
+            <text class="form-picker-text {{formData.category ? '' : 'form-picker-placeholder'}}">
+              {{formData.category || '请选择分类'}}
+            </text>
+            <text class="form-picker-arrow">›</text>
+          </view>
         </picker>
       </view>
-      <view class="form-row">
-        <text class="label">价格</text>
-        <input class="input" type="digit" placeholder="价格" value="{{formData.price}}" bindinput="onPriceInput" />
-        <input class="input short" placeholder="单位" value="{{formData.unit}}" bindinput="onUnitInput" />
+
+      <!-- Price + Unit -->
+      <view class="form-group">
+        <text class="form-label">价格与单位</text>
+        <view class="form-row-inline">
+          <view class="form-input-wrap form-input-flex">
+            <text class="form-input-prefix">¥</text>
+            <input
+              class="form-input form-input-with-prefix"
+              type="digit"
+              placeholder="价格"
+              placeholder-class="form-placeholder"
+              value="{{formData.price}}"
+              bindinput="onPriceInput"
+            />
+          </view>
+          <view class="form-input-wrap form-input-unit">
+            <input
+              class="form-input"
+              placeholder="单位"
+              placeholder-class="form-placeholder"
+              value="{{formData.unit}}"
+              bindinput="onUnitInput"
+            />
+          </view>
+        </view>
       </view>
-      <view class="form-row">
-        <text class="label">描述</text>
-        <textarea class="textarea" placeholder="技能描述" value="{{formData.description}}" bindinput="onDescInput" maxlength="200"></textarea>
+
+      <!-- Description -->
+      <view class="form-group">
+        <text class="form-label">描述</text>
+        <view class="form-textarea-wrap">
+          <textarea
+            class="form-textarea"
+            placeholder="请输入技能描述"
+            placeholder-class="form-placeholder"
+            value="{{formData.description}}"
+            bindinput="onDescInput"
+            maxlength="200"
+            auto-height
+          />
+        </view>
       </view>
-      <view class="form-row">
-        <text class="label">电话</text>
-        <input class="input" type="number" placeholder="联系电话" value="{{formData.phone}}" bindinput="onPhoneInput" />
+
+      <!-- Phone -->
+      <view class="form-group">
+        <text class="form-label">联系电话</text>
+        <view class="form-input-wrap">
+          <input
+            class="form-input"
+            type="number"
+            placeholder="请输入联系电话"
+            placeholder-class="form-placeholder"
+            value="{{formData.phone}}"
+            bindinput="onPhoneInput"
+          />
+        </view>
       </view>
-      <view class="form-row">
-        <text class="label">首页</text>
-        <switch checked="{{formData.showHome}}" bindchange="onShowHomeChange" color="#4A90D9" />
+
+      <!-- Show Home -->
+      <view class="form-group form-group-last">
+        <view class="form-switch-row">
+          <view class="form-switch-info">
+            <text class="form-label-inline">首页展示</text>
+            <text class="form-hint">开启后将在首页显示此技能</text>
+          </view>
+          <switch
+            checked="{{formData.showHome}}"
+            bindchange="onShowHomeChange"
+            color="#07C160"
+          />
+        </view>
       </view>
-    </view>
-    <view class="modal-foot">
-      <button class="btn cancel" bindtap="onCloseModal">取消</button>
-      <button class="btn primary" bindtap="onSaveSkill">保存</button>
+    </scroll-view>
+
+    <!-- Modal Footer -->
+    <view class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" bindtap="onCloseModal">取消</button>
+      <button class="modal-btn modal-btn-save" bindtap="onSaveSkill">保存</button>
     </view>
   </view>
 </view>
 
-<loading wx:if="{{loading}}"></loading>
+<!-- Loading Overlay -->
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

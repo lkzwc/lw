@@ -14,6 +14,9 @@ module.exports = {
   // 期号选项（高科麓湾 4 期）
   phases: ['一期', '二期', '三期', '四期'],
 
+  // 期号映射
+  phaseMap: { '一期': 'phase1', '二期': 'phase2', '三期': 'phase3', '四期': 'phase4' },
+
   // 各期楼号
   phaseBuildings: {
     '一期': Array.from({ length: 17 }, (_, i) => `${i + 1}栋`),

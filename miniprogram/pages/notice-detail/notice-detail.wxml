@@ -31,23 +31,71 @@
     <!-- Markdown渲染内容 -->
     <view class="notice-body">
       <block wx:for="{{renderedContent}}" wx:key="index">
-        <!-- 标题 -->
+        <!-- 标题 H1/H2/H3 -->
+        <view class="md-h1" wx:if="{{item.type === 'h1'}}">{{item.text}}</view>
         <view class="md-h2" wx:if="{{item.type === 'h2'}}">{{item.text}}</view>
         <view class="md-h3" wx:if="{{item.type === 'h3'}}">{{item.text}}</view>
+
         <!-- 段落 -->
         <view class="md-p" wx:if="{{item.type === 'p'}}">
           <block wx:for="{{item.segments}}" wx:for-item="seg" wx:key="idx">
-            <text class="md-bold" wx:if="{{seg.bold}}">{{seg.text}}</text>
+            <text class="md-code" wx:if="{{seg.code}}">{{seg.text}}</text>
+            <text class="md-bold" wx:elif="{{seg.bold}}">{{seg.text}}</text>
+            <text class="md-italic" wx:elif="{{seg.italic}}">{{seg.text}}</text>
+            <text class="md-link" wx:elif="{{seg.link}}" bindtap="onLinkTap" data-url="{{seg.url}}">{{seg.text}}</text>
             <text wx:else>{{seg.text}}</text>
           </block>
         </view>
-        <!-- 列表 -->
+
+        <!-- 无序列表 -->
         <view class="md-li" wx:if="{{item.type === 'li'}}">
           <text class="li-dot">•</text>
-          <text class="li-text">{{item.text}}</text>
+          <view class="li-text">
+            <block wx:for="{{item.segments}}" wx:for-item="seg" wx:key="idx">
+              <text class="md-code" wx:if="{{seg.code}}">{{seg.text}}</text>
+              <text class="md-bold" wx:elif="{{seg.bold}}">{{seg.text}}</text>
+              <text class="md-italic" wx:elif="{{seg.italic}}">{{seg.text}}</text>
+              <text class="md-link" wx:elif="{{seg.link}}" bindtap="onLinkTap" data-url="{{seg.url}}">{{seg.text}}</text>
+              <text wx:else>{{seg.text}}</text>
+            </block>
+          </view>
         </view>
+
+        <!-- 有序列表 -->
+        <view class="md-oli" wx:if="{{item.type === 'oli'}}">
+          <text class="oli-index">{{item.index}}.</text>
+          <view class="oli-text">
+            <block wx:for="{{item.segments}}" wx:for-item="seg" wx:key="idx">
+              <text class="md-code" wx:if="{{seg.code}}">{{seg.text}}</text>
+              <text class="md-bold" wx:elif="{{seg.bold}}">{{seg.text}}</text>
+              <text class="md-italic" wx:elif="{{seg.italic}}">{{seg.text}}</text>
+              <text class="md-link" wx:elif="{{seg.link}}" bindtap="onLinkTap" data-url="{{seg.url}}">{{seg.text}}</text>
+              <text wx:else>{{seg.text}}</text>
+            </block>
+          </view>
+        </view>
+
+        <!-- 引用块 -->
+        <view class="md-blockquote" wx:if="{{item.type === 'blockquote'}}">
+          <view class="bq-bar"></view>
+          <view class="bq-content">
+            <block wx:for="{{item.segments}}" wx:for-item="seg" wx:key="idx">
+              <text class="md-code" wx:if="{{seg.code}}">{{seg.text}}</text>
+              <text class="md-bold" wx:elif="{{seg.bold}}">{{seg.text}}</text>
+              <text class="md-italic" wx:elif="{{seg.italic}}">{{seg.text}}</text>
+              <text wx:else>{{seg.text}}</text>
+            </block>
+          </view>
+        </view>
+
+        <!-- 代码块 -->
+        <view class="md-codeblock" wx:if="{{item.type === 'codeblock'}}">
+          <text class="codeblock-text">{{item.text}}</text>
+        </view>
+
         <!-- 图片 -->
         <image class="md-image" wx:if="{{item.type === 'image'}}" src="{{item.src}}" mode="widthFix" bindtap="onImageTap" data-src="{{item.src}}"></image>
+
         <!-- 分割线 -->
         <view class="md-hr" wx:if="{{item.type === 'hr'}}"></view>
       </block>

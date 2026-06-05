@@ -11,36 +11,92 @@
       <view class="nav-right"></view>
     </view>
   </view>
-  <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
+  <view class="nav-spacer" style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
 
   <!-- 统计条 -->
   <view class="stat-bar">
-    <text>共 {{totalCount}} 条</text>
-    <text>今日 +{{todayCount}}</text>
+    <view class="stat-pill stat-pill-total">
+      <text class="stat-pill-num">{{totalCount}}</text>
+      <text class="stat-pill-label">全部帖子</text>
+    </view>
+    <view class="stat-pill stat-pill-today">
+      <text class="stat-pill-num">+{{todayCount}}</text>
+      <text class="stat-pill-label">今日新增</text>
+    </view>
   </view>
 
   <!-- 列表 -->
   <view class="list">
-    <mp-slideview wx:for="{{posts}}" wx:key="_id" show="{{false}}" buttons="{{slideButtons}}" bindbuttontap="onSlideButtonTap" data-index="{{index}}" data-id="{{item._id}}" ext-class="slideview-item">
-      <view class="list-item" bindtap="onViewPost" data-id="{{item._id}}">
-        <view class="item-row">
-          <text class="item-user">{{item.userInfo.nickName || '邻居'}}</text>
-          <text class="item-time">{{item.createTimeStr}}</text>
+    <mp-slideview
+      wx:for="{{posts}}"
+      wx:key="_id"
+      show="{{false}}"
+      buttons="{{slideButtons}}"
+      bindbuttontap="onSlideButtonTap"
+      data-index="{{index}}"
+      data-id="{{item._id}}"
+      ext-class="slideview-item"
+    >
+      <view class="card" bindtap="onViewPost" data-id="{{item._id}}">
+        <!-- 用户信息行 -->
+        <view class="card-header">
+          <view class="card-avatar-wrap">
+            <image
+              class="card-avatar"
+              src="{{item.userInfo.avatarUrl || '/assets/icons/avatar.png'}}"
+              mode="aspectFill"
+            />
+          </view>
+          <view class="card-user-info">
+            <text class="card-username">{{item.userInfo.nickName || '邻居'}}</text>
+            <text class="card-time">{{item.createTimeStr}}</text>
+          </view>
         </view>
-        <view class="item-content">{{item.content}}</view>
-        <view class="item-meta">
-          <text class="iconfont icon-aixin icon-sm"></text>
-          <text class="meta-num">{{item.likeCount || 0}}</text>
-          <text class="iconfont icon-pinglun icon-sm"></text>
-          <text class="meta-num">{{item.commentCount || 0}}</text>
+
+        <!-- 正文内容 -->
+        <view class="card-body">
+          <text class="card-content">{{item.content}}</text>
+          <!-- 图片缩略图 -->
+          <view class="card-images" wx:if="{{item.images && item.images.length > 0}}">
+            <image
+              wx:for="{{item.images}}"
+              wx:for-item="img"
+              wx:for-index="imgIdx"
+              wx:key="imgIdx"
+              wx:if="{{imgIdx < 2}}"
+              class="card-thumb"
+              src="{{img}}"
+              mode="aspectFill"
+            />
+          </view>
+        </view>
+
+        <!-- 底部统计 -->
+        <view class="card-footer">
+          <view class="card-stat">
+            <text class="card-stat-icon iconfont icon-aixin"></text>
+            <text class="card-stat-num">{{item.likeCount || 0}}</text>
+          </view>
+          <view class="card-stat">
+            <text class="card-stat-icon iconfont icon-pinglun"></text>
+            <text class="card-stat-num">{{item.commentCount || 0}}</text>
+          </view>
         </view>
       </view>
     </mp-slideview>
   </view>
 
+  <!-- 空状态 -->
   <view class="empty" wx:if="{{!loading && posts.length === 0}}">
-    <text>暂无数据</text>
+    <view class="empty-icon">
+      <text class="empty-icon-text">!</text>
+    </view>
+    <text class="empty-title">暂无帖子</text>
+    <text class="empty-desc">当前还没有任何帖子数据</text>
   </view>
 </view>
 
-<loading wx:if="{{loading}}"></loading>
+<!-- 加载遮罩 -->
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>

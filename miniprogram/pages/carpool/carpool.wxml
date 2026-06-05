@@ -31,21 +31,48 @@
   <!-- 路线列表 -->
   <view class="route-list">
     <view class="route-card" wx:for="{{routes}}" wx:key="_id" bindtap="onRouteTap" data-id="{{item._id}}">
+        <!-- 卡片顶部：用户信息 + 类型徽标 -->
         <view class="route-header">
-          <view class="route-type type-{{item.type}}">{{item.type === 'long' ? '长期' : '临时'}}</view>
-          <text class="route-seats">余{{item.seats}}座</text>
+          <view class="route-user">
+            <image class="route-avatar" src="{{item.avatarUrl || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>
+            <text class="route-username">{{item.userName}}</text>
+          </view>
+          <view class="route-type type-{{item.type}}">
+            <text class="type-icon">{{item.type === 'long' ? '↻' : '→'}}</text>
+            <text>{{item.type === 'long' ? '长期路线' : '临时路线'}}</text>
+          </view>
         </view>
 
+        <!-- 路线路径：起点 → 终点 -->
         <view class="route-path">
-          <text class="path-text">{{item.start}}</text>
-          <text class="iconfont icon-arrow-right icon-sm"></text>
-          <text class="path-text">{{item.end}}</text>
+          <view class="path-dots">
+            <view class="dot dot-start"></view>
+            <view class="dot-line"></view>
+            <view class="dot dot-end"></view>
+          </view>
+          <view class="path-labels">
+            <view class="path-row">
+              <text class="path-label">起</text>
+              <text class="path-text">{{item.start}}</text>
+            </view>
+            <view class="path-row">
+              <text class="path-label">终</text>
+              <text class="path-text">{{item.end}}</text>
+            </view>
+          </view>
         </view>
 
+        <!-- 卡片底部：时间 + 余座 + 联系 -->
         <view class="route-footer">
-          <view class="route-time">
-            <text class="iconfont icon-naozhong_huaban1 icon-sm"></text>
-            <text class="time-text">{{item.timeStr}}</text>
+          <view class="route-meta">
+            <view class="meta-item">
+              <text class="iconfont icon-naozhong_huaban1 icon-sm"></text>
+              <text class="meta-text">{{item.timeStr}}</text>
+            </view>
+            <view class="meta-item seats-badge">
+              <text class="seats-num">{{item.seats}}</text>
+              <text class="seats-label">余座</text>
+            </view>
           </view>
           <view class="route-contact" catchtap="onCallTap" data-phone="{{item.phone}}">
             <text class="iconfont icon-dianhua icon-sm"></text>
@@ -56,7 +83,7 @@
   </view>
 
   <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{routes.length === 0}}">
+  <view class="empty-state" wx:if="{{routes.length === 0 && !loading}}">
     <text class="iconfont icon-qiche icon-xxxl"></text>
     <text class="empty-text">暂无拼车路线</text>
     <text class="empty-hint">点击右下角发布第一条路线吧</text>

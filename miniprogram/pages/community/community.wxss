@@ -1,21 +1,23 @@
 /* pages/community/community.wxss - 统一浅蓝色主题 */
 
 .community-page {
-  overflow-x: hidden;
-  padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
-}
-
-/* 页面头部 */
-.page-header {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
   overflow: hidden;
-  padding: var(--spacing-lg);
-  padding-top: calc(88rpx + env(safe-area-inset-top));
-  border-radius: 0 0 40rpx 40rpx;
 }
 
-/* 背景图 */
-.page-header-bg {
+/* ===== 固定标题栏 + 搜索栏（在 scroll-view 外部，始终可见） ===== */
+.sticky-header {
+  position: relative;
+  z-index: 100;
+  overflow: hidden;
+  border-radius: 0 0 32rpx 32rpx;
+  flex-shrink: 0;
+}
+
+.sticky-bg {
   position: absolute;
   top: 0;
   left: 0;
@@ -24,81 +26,126 @@
   z-index: 0;
 }
 
-/* 渐变蒙层 */
-.page-header-mask {
+.sticky-bg-overlay {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, rgba(74, 144, 217, 0.85) 0%, rgba(107, 168, 232, 0.75) 50%, rgba(74, 144, 217, 0.9) 100%);
+  background: linear-gradient(135deg, rgba(74, 144, 217, 0.88) 0%, rgba(107, 168, 232, 0.80) 50%, rgba(74, 144, 217, 0.92) 100%);
   z-index: 1;
 }
 
-/* 动态光效 */
-.page-header-glow {
-  position: absolute;
-  top: -50%;
-  right: -20%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 50%);
-  animation: glowMove 8s ease-in-out infinite;
-  z-index: 2;
-}
-
-@keyframes glowMove {
-  0%, 100% {
-    transform: translate(0, 0);
-    opacity: 0.5;
-  }
-  50% {
-    transform: translate(-10%, 10%);
-    opacity: 0.8;
-  }
-}
-
-/* 内容层 */
-.header-content {
+.sticky-inner {
   position: relative;
-  z-index: 3;
+  z-index: 2;
+  padding-bottom: 20rpx;
+}
+
+/* 可滚动内容区 */
+.community-scroll {
+  flex: 1;
+  overflow: hidden;
+}
+
+.status-bar {
+  width: 100%;
+}
+
+/* 标题栏 */
+.title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 32rpx 12rpx;
+}
+
+.title-left {
+  display: flex;
+  align-items: baseline;
+  gap: 16rpx;
 }
 
 .page-title {
-  display: block;
-  font-size: var(--font-xl);
+  font-size: 36rpx;
   font-weight: 700;
   color: #FFFFFF;
-  margin-bottom: 8rpx;
-  text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.1);
+  text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
 }
 
 .page-subtitle {
-  font-size: var(--font-sm);
-  color: rgba(255, 255, 255, 0.85);
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.7);
 }
 
-/* 搜索栏 - 集成在头部 */
+/* 搜索栏容器 */
+.search-bar-wrap {
+  padding: 0 24rpx;
+}
+
 .search-bar {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.92);
   border-radius: 40rpx;
-  padding: 20rpx 28rpx;
+  padding: 14rpx 28rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
+  border: 2rpx solid transparent;
+  transition: all 0.2s;
+}
+
+/* 搜索激活态 — 白底蓝描边 */
+.search-bar-wrap.search-active .search-bar {
+  background: #FFFFFF;
+  border-color: #4A90D9;
 }
 
 .search-bar .iconfont {
   margin-right: var(--spacing-sm);
+  color: #999;
+  flex-shrink: 0;
 }
 
-.search-placeholder {
-  font-size: var(--font-base);
-  color: rgba(255, 255, 255, 0.6);
+.search-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--text-primary);
+  height: 40rpx;
+  line-height: 40rpx;
+}
+
+.search-input::placeholder {
+  color: #BBB;
+}
+
+.search-clear {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: #E0E4EA;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 12rpx;
+}
+
+.search-clear .iconfont {
+  margin-right: 0;
+  font-size: 20rpx;
+  color: #999;
+}
+
+/* 搜索结果提示 */
+.search-result-hint {
+  padding: 16rpx var(--spacing-md) 8rpx;
+  font-size: 24rpx;
+  color: var(--text-placeholder);
 }
 
 /* 帖子列表 */
 .posts-list {
-  padding: 0 var(--spacing-md);
+  padding: 16rpx var(--spacing-md) 0;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
@@ -135,12 +182,26 @@
   color: var(--text-placeholder);
 }
 
+/* 多标签容器 */
+.post-tags {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8rpx;
+  max-width: 280rpx;
+  overflow: hidden;
+}
+
 .post-tag {
+  flex-shrink: 0;
   font-size: var(--font-xs);
   color: #4A90D9;
   background: rgba(74, 144, 217, 0.1);
   padding: 6rpx 16rpx;
   border-radius: 20rpx;
+  max-width: 120rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 图片 */
@@ -520,4 +581,31 @@
 .image-count {
   font-size: 22rpx;
   color: var(--text-placeholder);
+}
+
+/* 加载状态 */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.loading-spinner-ring {
+  width: 56rpx;
+  height: 56rpx;
+  border: 4rpx solid #E8E8E8;
+  border-top-color: #4A90D9;
+  border-radius: 50%;
+  animation: spinRing 0.8s linear infinite;
+}
+
+@keyframes spinRing {
+  to { transform: rotate(360deg); }
 }

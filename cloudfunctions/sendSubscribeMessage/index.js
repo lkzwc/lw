@@ -50,9 +50,9 @@ exports.main = async (event, context) => {
   }
 
   // 根据运行环境选择 miniprogramState
-  // 正式版: 'formal', 开发版: 'developer', 体验版: 'trial'
-  const envVersion = wxContext.ENV || 'prod'
-  const miniprogramState = envVersion === 'prod' ? 'formal' : 'developer'
+  // wxContext.ENV 返回环境 ID 字符串，不等于 'prod'
+  // 通过 PLATFORM 判断或直接由调用方传入
+  const miniprogramState = event.miniprogramState || 'formal'
 
   try {
     const result = await cloud.openapi.subscribeMessage.send({

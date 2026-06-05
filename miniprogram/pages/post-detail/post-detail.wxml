@@ -33,7 +33,7 @@
     </view>
 
     <!-- 图片列表 -->
-    <view class="post-images" wx:if="{{post.images.length > 0}}">
+    <view class="post-images" wx:if="{{post.images && post.images.length > 0}}">
       <view class="image-grid {{post.images.length === 1 ? 'single' : ''}}">
         <image 
           wx:for="{{post.images}}" 
@@ -48,12 +48,12 @@
     </view>
 
     <!-- 标签 -->
-    <view class="post-tags" wx:if="{{post.tags.length > 0}}">
+    <view class="post-tags" wx:if="{{post.tags && post.tags.length > 0}}">
       <text class="tag" wx:for="{{post.tags}}" wx:key="*this" bindtap="onTagTap" data-tag="{{item}}">#{{item}}</text>
     </view>
 
     <!-- 附件 -->
-    <view class="post-files" wx:if="{{post.files.length > 0}}">
+    <view class="post-files" wx:if="{{post.files && post.files.length > 0}}">
       <view class="file-item" wx:for="{{post.files}}" wx:key="fileID" bindtap="onDownloadFile" data-file="{{item}}">
         <image class="file-icon" src="/assets/icons/file.png" mode="aspectFit"></image>
         <text class="file-name">{{item.name}}</text>
@@ -117,7 +117,9 @@
 </view>
 
 <!-- 加载状态 -->
-<loading wx:if="{{loading}}"></loading>
+<view class="loading-overlay" wx:if="{{loading}}">
+  <view class="loading-spinner-ring"></view>
+</view>
 
 <!-- 操作菜单 -->
 <action-sheet 

@@ -3,6 +3,7 @@ const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
 const image = require('../../utils/image')
+const dayjs = require('dayjs')
 
 Page({
   data: {
@@ -32,7 +33,7 @@ Page({
   onLoad: function () {
     const sysInfo = wx.getSystemInfoSync()
     this.setData({ statusBarHeight: sysInfo.statusBarHeight })
-    const today = util.formatDate(new Date(), 'YYYY-MM-DD')
+    const today = dayjs().format('YYYY-MM-DD')
     this.setData({ today })
     this.initCalendar()
   },
@@ -61,26 +62,33 @@ Page({
   loadWeek: async function (startDate) {
     const weekDays = this.buildWeekDays(startDate)
     const weekTitle = this.formatWeekTitle(weekDays)
-
     this.setData({ weekStartDate: startDate, weekTitle, weekDays })
-    await this.loadActivityMarkers()
-    await this.loadActivities()
+
+    // 一次查询，同时用于标记和列表
+    try {
+      const res = await api.activity.getList({ page: 1, pageSize: 100 })
+      this._activityCache = res.list || []
+    } catch (err) {
+      console.error('加载活动失败', err)
+      this._activityCache = []
+    }
+    this.applyActivityMarkers()
+    this.applyActivityList()
   },
 
   // 构建连续七天
   buildWeekDays: function (startDate) {
     const weekNames = ['日', '一', '二', '三', '四', '五', '六']
     const start = this.parseDate(startDate)
-    const today = this.data.today || util.formatDate(new Date(), 'YYYY-MM-DD')
+    const today = this.data.today || dayjs().format('YYYY-MM-DD')
 
     return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(start)
-      date.setDate(start.getDate() + index)
-      const dateStr = util.formatDate(date, 'YYYY-MM-DD')
+      const d = dayjs(start).add(index, 'day')
+      const dateStr = d.format('YYYY-MM-DD')
 
       return {
-        day: date.getDate(),
-        weekday: weekNames[date.getDay()],
+        day: d.date(),
+        weekday: weekNames[d.day()],
         date: dateStr,
         isToday: dateStr === today,
         isSelected: dateStr === this.data.selectedDate,
@@ -103,8 +111,7 @@ Page({
   // 上一周
   onPrevWeek: function () {
     const start = this.parseDate(this.data.weekStartDate)
-    start.setDate(start.getDate() - 7)
-    const startDate = util.formatDate(start, 'YYYY-MM-DD')
+    const startDate = dayjs(start).subtract(7, 'day').format('YYYY-MM-DD')
     this.setData({
       selectedDate: startDate,
       selectedDateStr: this.formatSelectedDate(startDate)
@@ -115,8 +122,7 @@ Page({
   // 下一周
   onNextWeek: function () {
     const start = this.parseDate(this.data.weekStartDate)
-    start.setDate(start.getDate() + 7)
-    const startDate = util.formatDate(start, 'YYYY-MM-DD')
+    const startDate = dayjs(start).add(7, 'day').format('YYYY-MM-DD')
     this.setData({
       selectedDate: startDate,
       selectedDateStr: this.formatSelectedDate(startDate)
@@ -155,43 +161,42 @@ Page({
     return new Date(year, month - 1, day)
   },
 
-  // 加载当前周活动标记
-  loadActivityMarkers: async function () {
-    try {
-      const dates = this.data.weekDays.map(item => item.date)
+  // 用缓存数据标记活动日期
+  applyActivityMarkers: function () {
+    const dates = this.data.weekDays.map(item => item.date)
+    const activityDateSet = {}
+    (this._activityCache || []).forEach(item => {
+      if (dates.includes(item.date)) {
+        activityDateSet[item.date] = true
+      }
+    })
+    this.setData({
+      weekDays: this.data.weekDays.map(item => ({
+        ...item,
+        hasActivity: !!activityDateSet[item.date]
+      }))
+    })
+  },
 
-      const res = await api.activity.getList({ page: 1, pageSize: 100 })
-      const activityList = res.list || []
-
-      const activityDateSet = {}
-      activityList.forEach(item => {
-        if (dates.includes(item.date)) {
-          activityDateSet[item.date] = true
-        }
-      })
-
-      this.setData({
-        weekDays: this.data.weekDays.map(item => ({
-          ...item,
-          hasActivity: !!activityDateSet[item.date]
-        }))
-      })
-    } catch (err) {
-      console.error('加载活动标记失败', err)
-    }
+  // 用缓存数据过滤当日活动
+  applyActivityList: function () {
+    const list = this._activityCache || []
+    const activities = list.filter(item => item.date === this.data.selectedDate)
+    this.setData({ activities: this.formatActivities(activities), loading: false })
   },
 
   // 加载活动列表
   loadActivities: async function () {
     this.setData({ loading: true })
-
+    if (this._activityCache) {
+      this.applyActivityList()
+      return
+    }
+    // fallback for direct calls without cache
     try {
       const res = await api.activity.getList({ page: 1, pageSize: 100 })
-      const list = res.list || []
-      
-      const activities = list.filter(item => item.date === this.data.selectedDate)
-
-      this.setData({ activities: this.formatActivities(activities) })
+      this._activityCache = res.list || []
+      this.applyActivityList()
     } catch (err) {
       console.error('加载活动失败', err)
     } finally {
@@ -201,7 +206,7 @@ Page({
 
   // 格式化活动展示字段
   formatActivities: function (activities) {
-    const today = this.data.today || util.formatDate(new Date(), 'YYYY-MM-DD')
+    const today = this.data.today || dayjs().format('YYYY-MM-DD')
 
     return activities.map(item => {
       // 根据活动日期自动判断状态
@@ -254,34 +259,23 @@ Page({
       })
     } else {
       // 检查登录
-      if (!app.globalData.userInfo) {
-        wx.showModal({
-          title: '提示',
-          content: '报名活动需要先登录',
-          confirmText: '去登录',
-          success: (res) => {
-            if (res.confirm) {
-              wx.switchTab({
-                url: '/pages/mine/mine'
-              })
-            }
-          }
-        })
-        return
-      }
+      if (!util.requireLogin('报名活动')) return
 
       this.updateJoinStatus(id, true)
     }
   },
 
   // 更新报名状态
-  updateJoinStatus: function (id, isJoined) {
+  updateJoinStatus: async function (id, isJoined) {
+    const openid = app.globalData.openid
+
+    // 乐观更新
     const activities = this.data.activities.map(a => {
       if (a._id === id) {
         return {
           ...a,
           isJoined,
-          joinCount: isJoined ? a.joinCount + 1 : a.joinCount - 1
+          joinCount: isJoined ? a.joinCount + 1 : Math.max(0, a.joinCount - 1)
         }
       }
       return a
@@ -289,25 +283,34 @@ Page({
 
     this.setData({ activities })
     util.showToast(isJoined ? '报名成功' : '已取消报名')
+
+    try {
+      if (isJoined) {
+        await api.activity.join(id, openid)
+      } else {
+        await api.activity.cancelJoin(id, openid)
+      }
+    } catch (err) {
+      console.error('报名操作失败', err)
+      util.showToast('操作失败，请重试')
+      // 回滚
+      const rollback = this.data.activities.map(a => {
+        if (a._id === id) {
+          return {
+            ...a,
+            isJoined: !isJoined,
+            joinCount: isJoined ? Math.max(0, a.joinCount - 1) : a.joinCount + 1
+          }
+        }
+        return a
+      })
+      this.setData({ activities: rollback })
+    }
   },
 
   // 打开发布弹窗
   onPublishTap: function () {
-    if (!app.globalData.isLoggedIn || !app.globalData.openid) {
-      wx.showModal({
-        title: '提示',
-        content: '发起活动需要先登录',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({
-              url: '/pages/mine/mine'
-            })
-          }
-        }
-      })
-      return
-    }
+    if (!util.requireLogin('发起活动')) return
 
     this.setData({ showPublishDialog: true })
   },
@@ -398,6 +401,15 @@ Page({
 
     try {
       const { publishForm } = this.data
+
+      // 内容安全检测
+      const activityText = publishForm.title.trim() + ' ' + publishForm.desc.trim()
+      const safe = await util.checkContentSecurity(activityText)
+      if (!safe) {
+        util.showToast('内容包含敏感信息，请修改后重试')
+        return
+      }
+
       const userPhase = app.globalData.userInfo?.phase
       const userBuilding = app.globalData.userInfo?.building
 

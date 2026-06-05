@@ -3,6 +3,7 @@ const app = getApp()
 const util = require('../../utils/util')
 const config = require('../../utils/config')
 const subscribe = require('../../utils/subscribe') // 订阅消息囤票模块
+const dayjs = require('dayjs')
 const api = require('../../utils/api')
 
 Page({
@@ -36,7 +37,7 @@ Page({
       const openid = app.globalData.openid || ''
       
       // 根据活动日期自动判断状态
-      const today = util.formatDate(new Date(), 'YYYY-MM-DD')
+      const today = dayjs().format('YYYY-MM-DD')
       let status
       if (data.date === today) {
         status = 'ongoing'

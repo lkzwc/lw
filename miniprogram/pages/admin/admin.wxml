@@ -14,49 +14,149 @@
   <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
 
   <!-- 数据看板 -->
-  <view class="dashboard">
-    <view class="dashboard-title">数据概览</view>
-    <view class="dashboard-grid">
-      <view class="stat-card">
-        <text class="stat-value">{{totalPosts}}</text>
-        <text class="stat-label">帖子</text>
+  <view class="dashboard-card">
+    <view class="dashboard-header">
+      <text class="dashboard-title">数据概览</text>
+      <text class="dashboard-subtitle">实时更新</text>
+    </view>
+
+    <view class="stat-row">
+      <view class="stat-item">
+        <view class="stat-icon stat-icon--blue">
+          <text class="iconfont icon-tiezhi"></text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-number">{{totalPosts}}</text>
+          <text class="stat-label">帖子</text>
+        </view>
       </view>
-      <view class="stat-card">
-        <text class="stat-value">{{totalSkills}}</text>
-        <text class="stat-label">技能</text>
+      <view class="stat-item">
+        <view class="stat-icon stat-icon--orange">
+          <text class="iconfont icon-jinengliang-xian"></text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-number">{{totalSkills}}</text>
+          <text class="stat-label">技能</text>
+        </view>
       </view>
-      <view class="stat-card">
-        <text class="stat-value">{{totalComments}}</text>
-        <text class="stat-label">评论</text>
-      </view>
-      <view class="stat-card">
-        <text class="stat-value">{{totalUsers}}</text>
-        <text class="stat-label">用户</text>
+      <view class="stat-item">
+        <view class="stat-icon stat-icon--green">
+          <text class="iconfont icon-pinglun"></text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-number">{{totalComments}}</text>
+          <text class="stat-label">评论</text>
+        </view>
       </view>
     </view>
+
+    <view class="stat-row">
+      <view class="stat-item">
+        <view class="stat-icon stat-icon--purple">
+          <text class="iconfont icon-yonghu"></text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-number">{{totalUsers}}</text>
+          <text class="stat-label">用户</text>
+        </view>
+      </view>
+      <view class="stat-item">
+        <view class="stat-icon stat-icon--cyan">
+          <text class="iconfont icon-qiche"></text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-number">{{totalCarpools}}</text>
+          <text class="stat-label">捎一段</text>
+        </view>
+      </view>
+      <view class="stat-item">
+        <view class="stat-icon stat-icon--red">
+          <text class="iconfont icon-jiduhuodong"></text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-number">{{totalActivities}}</text>
+          <text class="stat-label">活动</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 今日活跃 -->
     <view class="online-bar">
-      <text class="online-label">今日活跃</text>
+      <view class="online-left">
+        <view class="online-dot"></view>
+        <text class="online-label">今日活跃用户</text>
+      </view>
       <text class="online-value">{{todayOnline}}</text>
     </view>
   </view>
 
   <!-- 功能入口 -->
-  <view class="action-grid">
-    <view class="action-btn" bindtap="onNoticeManage">
-      <text class="iconfont icon-gonggao icon-lg"></text>
-      <text class="action-text">公告</text>
+  <view class="section-title">内容管理</view>
+  <view class="menu-list">
+    <view class="menu-item" bindtap="onPostManage">
+      <view class="menu-icon menu-icon--blue">
+        <text class="iconfont icon-tiezhi"></text>
+      </view>
+      <view class="menu-info">
+        <text class="menu-name">帖子管理</text>
+        <text class="menu-desc">社区帖子审核与删除</text>
+      </view>
+      <view class="menu-badge">{{totalPosts}}</view>
+      <text class="menu-arrow">›</text>
     </view>
-    <view class="action-btn" bindtap="onPostManage">
-      <text class="iconfont icon-tieziguanli icon-lg"></text>
-      <text class="action-text">帖子</text>
+    <view class="menu-item" bindtap="onNoticeManage">
+      <view class="menu-icon menu-icon--orange">
+        <text class="iconfont icon-gonggao"></text>
+      </view>
+      <view class="menu-info">
+        <text class="menu-name">公告管理</text>
+        <text class="menu-desc">发布与编辑社区公告</text>
+      </view>
+      <text class="menu-arrow">›</text>
     </view>
-    <view class="action-btn" bindtap="onSkillManage">
-      <text class="iconfont icon-jinengliang-xian icon-lg"></text>
-      <text class="action-text">技能</text>
+    <view class="menu-item" bindtap="onSkillManage">
+      <view class="menu-icon menu-icon--green">
+        <text class="iconfont icon-jinengliang-xian"></text>
+      </view>
+      <view class="menu-info">
+        <text class="menu-name">技能管理</text>
+        <text class="menu-desc">技能墙内容与首页展示</text>
+      </view>
+      <view class="menu-badge">{{totalSkills}}</view>
+      <text class="menu-arrow">›</text>
     </view>
-    <view class="action-btn" bindtap="onUserManage">
-      <text class="iconfont icon-yonghu icon-lg"></text>
-      <text class="action-text">用户</text>
+    <view class="menu-item" bindtap="onCarpoolManage">
+      <view class="menu-icon menu-icon--cyan">
+        <text class="iconfont icon-shaoyiduan"></text>
+      </view>
+      <view class="menu-info">
+        <text class="menu-name">捎一段管理</text>
+        <text class="menu-desc">拼车路线审核与删除</text>
+      </view>
+      <view class="menu-badge">{{totalCarpools}}</view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="onActivityManage">
+      <view class="menu-icon menu-icon--red">
+        <text class="iconfont icon-huodong"></text>
+      </view>
+      <view class="menu-info">
+        <text class="menu-name">活动管理</text>
+        <text class="menu-desc">社区活动审核与删除</text>
+      </view>
+      <view class="menu-badge">{{totalActivities}}</view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="onUserManage">
+      <view class="menu-icon menu-icon--purple">
+        <text class="iconfont icon-yonghu"></text>
+      </view>
+      <view class="menu-info">
+        <text class="menu-name">用户管理</text>
+        <text class="menu-desc">查看用户列表与封禁管理</text>
+      </view>
+      <view class="menu-badge">{{totalUsers}}</view>
+      <text class="menu-arrow">›</text>
     </view>
   </view>
 </view>

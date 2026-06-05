@@ -12,7 +12,10 @@ Page({
     loading: true,
     showModal: false,
     editId: '',
-    slideButtons: [{ text: '删除', type: 'warn' }],
+    slideButtons: [
+      { text: '首页', type: 'default', className: 'slide-btn-home' },
+      { text: '删除', type: 'warn', className: 'slide-btn-delete' }
+    ],
     categories: ['家政服务', '维修服务', '教育培训', '美容美发', '其他'],
     categoryIndex: 0,
     formData: {
@@ -120,10 +123,43 @@ Page({
     }
   },
 
-  // 左滑删除
+  // 左滑操作：btnIdx 0=首页/取消首页  1=删除
   onSlideButtonTap: function (e) {
     const { index, id } = e.currentTarget.dataset
+    const btnIdx = e.detail && e.detail.index !== undefined ? e.detail.index : 0
 
+    if (btnIdx === 0) {
+      // 切换首页展示
+      this._toggleHome(id, index)
+    } else if (btnIdx === 1) {
+      // 删除
+      this._deleteSkill(id, index)
+    }
+  },
+
+  // 切换首页展示
+  _toggleHome: async function (id, index) {
+    const skill = this.data.skills[index]
+    if (!skill) return
+
+    const newShowHome = !skill.showHome
+    try {
+      await api.skill.update(id, { showHome: newShowHome })
+      const skills = this.data.skills.map((item, i) => {
+        if (i === index) return { ...item, showHome: newShowHome }
+        return item
+      })
+      const homeCount = skills.filter(item => item.showHome).length
+      this.setData({ skills, homeCount })
+      util.showToast(newShowHome ? '已设为首页展示' : '已取消首页展示')
+    } catch (err) {
+      console.error('切换首页展示失败', err)
+      util.showToast('操作失败')
+    }
+  },
+
+  // 删除技能
+  _deleteSkill: function (id, index) {
     wx.showModal({
       title: '确认删除',
       content: '删除后无法恢复，确定要删除这条技能吗？',

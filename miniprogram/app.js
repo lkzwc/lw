@@ -5,7 +5,8 @@ App({
     userInfo: null,
     isLoggedIn: false,
     openid: null,
-    isAdmin: false
+    isAdmin: false,
+    isBanned: false
   },
 
   onLaunch: function () {
@@ -19,55 +20,8 @@ App({
       });
     }
 
-    // 动态加载 iconfont 字体（解决真机 @font-face 本地路径不生效的问题）
-    this.loadIconFont();
-
     // 检查登录状态
     this.checkLoginStatus();
-  },
-
-  // 加载 iconfont 字体（真机多策略降级）
-  loadIconFont: function () {
-    // 策略1：运行时读取包内字体文件 → base64（真机最可靠）
-    // this.loadFontFromLocal('woff2');
-    
-    // 策略2：包内 ttf 文件也尝试
-    // setTimeout(() => this.loadFontFromLocal('ttf'), 200);
-  },
-
-  // 从包内读取字体文件并加载
-  loadFontFromLocal: function (ext) {
-    try {
-      const fs = wx.getFileSystemManager();
-      const b64 = fs.readFileSync('/assets/fonts/iconfont.' + ext, 'base64');
-      if (b64 && b64.length > 100) {
-        const mime = ext === 'ttf' ? 'font/ttf' : 'application/x-font-woff2';
-        const dataUrl = 'data:' + mime + ';charset=utf-8;base64,' + b64;
-        console.log('[iconfont] 运行时读取字体成功 (' + ext + ')', b64.length + ' bytes');
-        this.tryLoadFont(dataUrl, '运行时 ' + ext);
-      }
-    } catch (e) {
-      // 静默失败，等下一个策略
-    }
-  },
-
-  // 执行 wx.loadFontFace
-  tryLoadFont: function (source, label) {
-    try {
-      wx.loadFontFace({
-        family: 'iconfont',
-        source: 'url("' + source + '")',
-        global: true,
-        success: function (res) {
-          console.log('[iconfont] ' + label + ' 加载成功', res.status);
-        },
-        fail: function () {
-          console.warn('[iconfont] ' + label + ' 加载失败');
-        }
-      });
-    } catch (e) {
-      console.warn('[iconfont] ' + label + ' 异常', e);
-    }
   },
 
   // 检查登录状态（本地 + 云端双重恢复）
@@ -79,6 +33,7 @@ App({
       this.globalData.userInfo = userInfo;
       this.globalData.openid = openid;
       this.globalData.isLoggedIn = true;
+      this.globalData.isBanned = !!wx.getStorageSync('isBanned');
       this.checkAdminStatus(openid);
       return;
     }
@@ -97,7 +52,7 @@ App({
       const db = wx.cloud.database();
       const userRes = await db.collection('users')
         .where({ _openid: openid })
-        .field({ nickName: true, avatarUrl: true, phase: true, building: true })
+        .field({ nickName: true, avatarUrl: true, phase: true, building: true, isBanned: true })
         .get();
 
       if (userRes.data.length > 0) {
@@ -111,8 +66,10 @@ App({
         this.globalData.userInfo = userInfo;
         this.globalData.openid = openid;
         this.globalData.isLoggedIn = true;
+        this.globalData.isBanned = !!u.isBanned;
         wx.setStorageSync('userInfo', userInfo);
         wx.setStorageSync('openid', openid);
+        wx.setStorageSync('isBanned', !!u.isBanned);
         this.checkAdminStatus(openid);
       }
     } catch (err) {
@@ -130,48 +87,57 @@ App({
     }
   },
 
-  // 用户登录
+  // 用户登录（纯云端方案，无需 wx.getUserProfile）
   login: function () {
     return new Promise((resolve, reject) => {
-      wx.getUserProfile({
-        desc: '用于完善用户资料',
-        success: (res) => {
-          const userInfo = res.userInfo;
-          
-          // 获取openid
-          wx.cloud.callFunction({
-            name: 'getOpenId',
-            success: async (openidRes) => {
-              const openid = openidRes.result.openid;
-              
-              // 保存用户信息（内部会上传头像到云存储）
-              await this.saveUserInfo(userInfo, openid);
+      wx.cloud.callFunction({
+        name: 'getOpenId',
+        success: async (openidRes) => {
+          const openid = openidRes.result.openid
 
-              // 用云存储头像更新 globalData 和本地缓存
-              const db = wx.cloud.database()
-              const userRes = await db.collection('users').where({ _openid: openid }).field({ avatarUrl: true, nickName: true }).get()
-              const savedAvatarUrl = (userRes.data.length > 0 && userRes.data[0].avatarUrl) ? userRes.data[0].avatarUrl : userInfo.avatarUrl
-              const finalUserInfo = { ...userInfo, avatarUrl: savedAvatarUrl }
+          // 检查用户是否已存在
+          const db = wx.cloud.database()
+          const existRes = await db.collection('users').where({ _openid: openid }).get()
 
-              this.globalData.userInfo = finalUserInfo;
-              this.globalData.openid = openid;
-              this.globalData.isLoggedIn = true;
-              
-              wx.setStorageSync('userInfo', finalUserInfo);
-              wx.setStorageSync('openid', openid);
-              
-              resolve(finalUserInfo);
-            },
-            fail: (err) => {
-              reject(err);
+          let userInfo
+          if (existRes.data.length === 0) {
+            // 新用户：创建默认资料
+            const defaultInfo = { nickName: '邻居', avatarUrl: '', phase: '', building: '' }
+            await db.collection('users').add({
+              data: {
+                ...defaultInfo,
+                isAdmin: false,
+                createTime: db.serverDate(),
+                updateTime: db.serverDate()
+              }
+            })
+            userInfo = defaultInfo
+          } else {
+            // 老用户：读取现有资料
+            const u = existRes.data[0]
+            userInfo = {
+              nickName: u.nickName || '邻居',
+              avatarUrl: u.avatarUrl || '',
+              phase: u.phase || '',
+              building: u.building || ''
             }
-          });
+            this.globalData.isBanned = !!u.isBanned
+          }
+
+          this.globalData.userInfo = userInfo
+          this.globalData.openid = openid
+          this.globalData.isLoggedIn = true
+
+          wx.setStorageSync('userInfo', userInfo)
+          wx.setStorageSync('openid', openid)
+          wx.setStorageSync('isBanned', this.globalData.isBanned)
+          this.checkAdminStatus(openid)
+
+          resolve(userInfo)
         },
-        fail: (err) => {
-          reject(err);
-        }
-      });
-    });
+        fail: (err) => reject(err)
+      })
+    })
   },
 
   // 上传头像到云存储，返回永久 fileID
@@ -272,9 +238,11 @@ App({
     this.globalData.openid = null;
     this.globalData.isLoggedIn = false;
     this.globalData.isAdmin = false;
+    this.globalData.isBanned = false;
     
     wx.removeStorageSync('userInfo');
     wx.removeStorageSync('openid');
     wx.removeStorageSync('isAdmin');
+    wx.removeStorageSync('isBanned');
   }
 });

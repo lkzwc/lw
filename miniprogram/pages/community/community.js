@@ -9,11 +9,13 @@ const PAGE_SIZE = 20
 
 Page({
   data: {
+    statusBarHeight: 20,
     posts: [],
     page: 1,
     hasMore: true,
     loading: true,
     loadingMore: false,
+    refreshing: false,
     // 发布弹窗
     showPublishDialog: false,
     submitting: false,
@@ -31,9 +33,31 @@ Page({
     userAvatar: '',
     // 实时识别的标签（输入 # 自动提取，最多3个）
     detectedTags: [],
+    // 搜索
+    keyword: '',
+    searchMode: false,
+    searchPosts: [],
+    searchPage: 1,
+    searchHasMore: true,
+    // 计算属性（供 WXML 使用，WXML 不支持三元表达式的 .length 访问）
+    currentListEmpty: true,
+    currentHasMore: true,
+  },
+
+  // 同步计算属性（WXML 不支持三元表达式的属性访问，需预计算）
+  _updateComputed: function (extra) {
+    const { searchMode, posts, searchPosts, hasMore, searchHasMore } = this.data
+    const list = searchMode ? searchPosts : posts
+    return {
+      currentListEmpty: list.length === 0,
+      currentHasMore: searchMode ? searchHasMore : hasMore,
+      ...extra
+    }
   },
 
   onLoad: function () {
+    const sysInfo = wx.getSystemInfoSync()
+    this.setData({ statusBarHeight: sysInfo.statusBarHeight })
     this.loadPosts()
     // 获取用户头像
     const userInfo = app.globalData.userInfo
@@ -48,8 +72,8 @@ Page({
         selected: 1
       })
     }
-    // 每次显示刷新列表
-    if (this.data.posts.length > 0) {
+    // 30 秒内不重复刷新
+    if (this.data.posts.length > 0 && (!this._lastLoadTime || Date.now() - this._lastLoadTime > 30000)) {
       this.loadPosts()
     }
     // 更新用户头像
@@ -60,15 +84,22 @@ Page({
   },
 
   onPullDownRefresh: function () {
-    this.setData({ page: 1, hasMore: true })
+    this.setData({ refreshing: true, page: 1, hasMore: true })
     this.loadPosts().then(() => {
-      wx.stopPullDownRefresh()
+      this.setData({ refreshing: false })
     })
   },
 
-  onReachBottom: function () {
-    if (this.data.hasMore && !this.data.loadingMore) {
-      this.loadMore()
+  // 滚动到底部加载更多（scroll-view 绑定）
+  onScrollToLower: function () {
+    if (this.data.searchMode) {
+      if (this.data.searchHasMore && !this.data.loadingMore) {
+        this.loadMoreSearch()
+      }
+    } else {
+      if (this.data.hasMore && !this.data.loadingMore) {
+        this.loadMore()
+      }
     }
   },
 
@@ -84,18 +115,19 @@ Page({
 
       const posts = this.formatPosts(list)
 
-      this.setData({
+      this.setData(this._updateComputed({
         posts,
         hasMore,
         page: 1
-      })
+      }))
+      this._lastLoadTime = Date.now()
     } catch (err) {
       console.error('加载帖子失败', err)
-      this.setData({
+      this.setData(this._updateComputed({
         posts: [],
         hasMore: false,
         page: 1
-      })
+      }))
     } finally {
       this.setData({ loading: false })
     }
@@ -114,11 +146,11 @@ Page({
 
       const posts = this.formatPosts(list)
 
-      this.setData({
+      this.setData(this._updateComputed({
         posts: [...this.data.posts, ...posts],
         hasMore,
         page: nextPage
-      })
+      }))
     } catch (err) {
       console.error('加载更多失败', err)
       util.showToast('加载失败')
@@ -139,21 +171,94 @@ Page({
     }))
   },
 
-  // 搜索
-  onSearchTap: function () {
-    wx.showModal({
-      title: '搜索',
-      content: '输入关键词可搜索帖子内容（功能即将上线）',
-      confirmText: '知道了',
-      showCancel: false
+  // ===== 搜索 =====
+
+  // 搜索输入（300ms 防抖）
+  onSearchInput: function (e) {
+    const keyword = e.detail.value.trim()
+    this.setData({ keyword })
+    if (this._searchTimer) clearTimeout(this._searchTimer)
+    if (!keyword) {
+      this.setData({ searchMode: false, searchPosts: [], currentListEmpty: this.data.posts.length === 0, currentHasMore: this.data.hasMore })
+      return
+    }
+    this._searchTimer = setTimeout(() => {
+      this.doSearch(keyword)
+    }, 300)
+  },
+
+  // 聚焦搜索
+  onSearchFocus: function () {
+    if (this.data.keyword && this.data.searchPosts.length > 0) {
+      this.setData({ searchMode: true })
+    }
+  },
+
+  // 清除搜索
+  onSearchClear: function () {
+    this.setData({
+      keyword: '',
+      searchMode: false,
+      searchPosts: [],
+      searchPage: 1,
+      searchHasMore: true,
+      currentListEmpty: this.data.posts.length === 0,
+      currentHasMore: this.data.hasMore
     })
+  },
+
+  // 执行搜索
+  doSearch: async function (keyword) {
+    if (!keyword) return
+    this.setData({ searchMode: true, loading: true })
+
+    try {
+      const { list, hasMore } = await api.post.search(keyword, 1)
+      const posts = this.formatPosts(list)
+
+      this.setData(this._updateComputed({
+        searchPosts: posts,
+        searchPage: 1,
+        searchHasMore: hasMore,
+        loading: false
+      }))
+    } catch (err) {
+      console.error('搜索失败', err)
+      this.setData({ loading: false })
+    }
+  },
+
+  // 搜索加载更多
+  loadMoreSearch: async function () {
+    const { keyword, searchPage, searchPosts, searchHasMore } = this.data
+    if (!searchHasMore || !keyword) return
+
+    this.setData({ loadingMore: true })
+
+    try {
+      const nextPage = searchPage + 1
+      const { list, hasMore } = await api.post.search(keyword, nextPage)
+      const posts = this.formatPosts(list)
+
+      this.setData(this._updateComputed({
+        searchPosts: [...searchPosts, ...posts],
+        searchPage: nextPage,
+        searchHasMore: hasMore,
+        loadingMore: false
+      }))
+    } catch (err) {
+      console.error('加载更多搜索结果失败', err)
+      this.setData({ loadingMore: false })
+    }
   },
 
   // 点击帖子 → 打开评论半屏
   onPostTap: function (e) {
     const id = e.currentTarget.dataset.id
     const index = e.currentTarget.dataset.index
-    const post = this.data.posts[index]
+    const isSearch = e.currentTarget.dataset.search
+    const list = isSearch ? this.data.searchPosts : this.data.posts
+    const post = list[index]
     if (!post) return
 
     this.setData({
@@ -175,7 +280,9 @@ Page({
   onCommentBtnTap: function (e) {
     const id = e.currentTarget.dataset.id
     const index = e.currentTarget.dataset.index
-    const post = this.data.posts[index]
+    const isSearch = e.currentTarget.dataset.search
+    const list = isSearch ? this.data.searchPosts : this.data.posts
+    const post = list[index]
     if (!post) return
 
     this.setData({
@@ -257,22 +364,17 @@ Page({
       return
     }
 
-    if (!app.globalData.isLoggedIn || !app.globalData.openid) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再评论',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({ url: '/pages/mine/mine' })
-          }
-        }
-      })
-      return
-    }
+    if (!util.requireLogin('评论')) return
 
     const postId = this.data.currentPost._id
     if (!postId) return
+
+    // 内容安全检测
+    const contentSafe = await util.checkContentSecurity(content)
+    if (!contentSafe) {
+      util.showToast('评论包含敏感信息，请修改后重试')
+      return
+    }
 
     // 提取回复目标
     const replyTo = this.data.replyTo
@@ -288,7 +390,8 @@ Page({
       replyToName: replyTo ? replyTo.nickName : '',
       parentId: replyTo ? replyTo._id : null
     }
-    const postIndex = this.data.posts.findIndex(p => p._id === postId)
+    const listKey = this.data.searchMode ? 'searchPosts' : 'posts'
+    const postIndex = this.data[listKey].findIndex(p => p._id === postId)
     const newCount = (this.data.currentPost.commentCount || 0) + 1
 
     const updates = {
@@ -298,7 +401,7 @@ Page({
       'currentPost.commentCount': newCount
     }
     if (postIndex !== -1) {
-      updates[`posts[${postIndex}].commentCount`] = newCount
+      updates[`${listKey}[${postIndex}].commentCount`] = newCount
     }
     this.setData(updates)
 
@@ -322,7 +425,7 @@ Page({
       })
       if (postIndex !== -1) {
         this.setData({
-          [`posts[${postIndex}].commentCount`]: (this.data.posts[postIndex].commentCount || 1) - 1
+          [`${listKey}[${postIndex}].commentCount`]: (this.data[listKey][postIndex].commentCount || 1) - 1
         })
       }
       util.showToast('评论失败，请重试')
@@ -343,63 +446,51 @@ Page({
 
   // 点赞
   onLikeTap: async function (e) {
-    if (!app.globalData.isLoggedIn || !app.globalData.openid) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再点赞',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({ url: '/pages/mine/mine' })
-          }
-        }
-      })
-      return
-    }
+    if (!util.requireLogin('点赞')) return
 
     const id = e.currentTarget.dataset.id
-    const posts = this.data.posts
+
+    // 防止同一帖子连点
+    if (!this._likeLocks) this._likeLocks = {}
+    if (this._likeLocks[id]) return
+    this._likeLocks[id] = true
+
+    const listKey = this.data.searchMode ? 'searchPosts' : 'posts'
+    const posts = this.data[listKey]
     const index = posts.findIndex(p => p._id === id)
-    if (index === -1) return
+    if (index === -1) { this._likeLocks[id] = false; return }
 
     const post = posts[index]
     const newIsLiked = !post.isLiked
-    const newLikeCount = (post.likeCount || 0) + (newIsLiked ? 1 : -1)
+    const newLikeCount = Math.max(0, (post.likeCount || 0) + (newIsLiked ? 1 : -1))
     this.setData({
-      [`posts[${index}].isLiked`]: newIsLiked,
-      [`posts[${index}].likeCount`]: newLikeCount
+      [`${listKey}[${index}].isLiked`]: newIsLiked,
+      [`${listKey}[${index}].likeCount`]: newLikeCount
     })
 
     try {
-      await api.post.like(id, app.globalData.openid)
+      // 使用服务端返回的真实状态同步
+      const result = await api.post.like(id, app.globalData.openid)
+      this.setData({
+        [`${listKey}[${index}].isLiked`]: result.isLiked,
+        [`${listKey}[${index}].likeCount`]: result.likeCount
+      })
       subscribe.requestLowFrequencySubscribe()
     } catch (err) {
       console.error('点赞失败', err)
       this.setData({
-        [`posts[${index}].isLiked`]: post.isLiked,
-        [`posts[${index}].likeCount`]: post.likeCount
+        [`${listKey}[${index}].isLiked`]: post.isLiked,
+        [`${listKey}[${index}].likeCount`]: post.likeCount
       })
       util.showToast('操作失败')
+    } finally {
+      this._likeLocks[id] = false
     }
   },
 
   // 打开发布弹窗
   onPublishTap: function () {
-    if (!app.globalData.isLoggedIn || !app.globalData.openid) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再发布',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({
-              url: '/pages/mine/mine'
-            })
-          }
-        }
-      })
-      return
-    }
+    if (!util.requireLogin('发布')) return
 
     this.setData({
       showPublishDialog: true,
@@ -455,6 +546,15 @@ Page({
 
     try {
       const trimmed = content.trim()
+
+      // 内容安全检测
+      const contentSafe = await util.checkContentSecurity(trimmed)
+      if (!contentSafe) {
+        wx.hideLoading()
+        util.showToast('内容包含敏感信息，请修改后重试')
+        this.setData({ submitting: false })
+        return
+      }
 
       // 上传图片到云存储
       const uploadedImages = await image.uploadMultiple(images, 'posts/')

@@ -3,9 +3,7 @@ const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
 const image = require('../../utils/image')
-
-// 用户期号 → 数据库 phase 值映射
-const PHASE_MAP = { '一期': 'phase1', '二期': 'phase2', '三期': 'phase3', '四期': 'phase4' }
+const config = require('../../utils/config')
 
 Page({
   data: {
@@ -99,17 +97,7 @@ Page({
 
   // 打开发布弹窗（需登录 + 设置期号 + 匹配当前期）
   onPublishTap: function () {
-    if (!app.globalData.isLoggedIn || !app.globalData.openid) {
-      wx.showModal({
-        title: '提示',
-        content: '上报问题需要先登录',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) { wx.switchTab({ url: '/pages/mine/mine' }) }
-        }
-      })
-      return
-    }
+    if (!util.requireLogin('上报问题')) return
 
     const userPhase = app.globalData.userInfo?.phase
     if (!userPhase) {
@@ -194,7 +182,7 @@ Page({
     try {
       const { publishForm } = this.data
       const userPhase = app.globalData.userInfo?.phase
-      const phase = PHASE_MAP[userPhase] || 'phase1'
+      const phase = config.phaseMap[userPhase] || 'phase1'
 
       // 上传图片到云存储（自动压缩 + hash 去重）
       const uploadedImages = await image.uploadMultiple(publishForm.images, 'timeline/')
