@@ -147,6 +147,28 @@
   color: #52C41A;
 }
 
+/* 状态修改按钮 */
+.status-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--spacing-sm);
+  padding-top: var(--spacing-sm);
+  border-top: 1rpx solid #F0F0F0;
+  gap: 8rpx;
+}
+
+.status-action-text {
+  font-size: var(--font-sm);
+  color: #4A90D9;
+  font-weight: 500;
+}
+
+.status-action-arrow {
+  font-size: var(--font-sm);
+  color: #4A90D9;
+}
+
 /* 评论区 */
 .comments-section {
   background: #FFFFFF;

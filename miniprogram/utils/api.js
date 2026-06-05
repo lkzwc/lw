@@ -888,6 +888,37 @@ const activityApi = {
       console.error('[api.activityApi.cancelJoin]', err)
       throw err
     }
+  },
+
+  // 更新活动（创建者编辑）
+  update: async (activityId, data) => {
+    try {
+      const allowedFields = ['title', 'date', 'time', 'location', 'desc', 'maxCount', 'images']
+      const updateData = {}
+      allowedFields.forEach(key => {
+        if (key in data) {
+          updateData[key] = data[key]
+        }
+      })
+      await db.collection('activities').doc(activityId).update({
+        data: { ...updateData, updateTime: db.serverDate() }
+      })
+    } catch (err) {
+      console.error('[api.activityApi.update]', err)
+      throw err
+    }
+  },
+
+  // 取消活动（创建者操作）
+  cancel: async (activityId) => {
+    try {
+      await db.collection('activities').doc(activityId).update({
+        data: { status: 'cancelled', updateTime: db.serverDate() }
+      })
+    } catch (err) {
+      console.error('[api.activityApi.cancel]', err)
+      throw err
+    }
   }
 }
 
@@ -961,6 +992,20 @@ const timelineApi = {
       return newComment
     } catch (err) {
       console.error('[api.timelineApi.addComment]', err)
+      throw err
+    }
+  },
+
+  // 更新状态（创建者或管理员）
+  updateStatus: async (timelineId, status) => {
+    try {
+      const validStatuses = ['pending', 'processing', 'resolved']
+      if (!validStatuses.includes(status)) throw new Error('无效状态')
+      await db.collection('timeline').doc(timelineId).update({
+        data: { status, updateTime: db.serverDate() }
+      })
+    } catch (err) {
+      console.error('[api.timelineApi.updateStatus]', err)
       throw err
     }
   }

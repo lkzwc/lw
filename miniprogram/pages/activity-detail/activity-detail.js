@@ -5,13 +5,26 @@ const config = require('../../utils/config')
 const subscribe = require('../../utils/subscribe') // 订阅消息囤票模块
 const dayjs = require('dayjs')
 const api = require('../../utils/api')
+const image = require('../../utils/image')
 
 Page({
   data: {
     statusBarHeight: 20,
     id: '',
     activity: null,
-    loading: true
+    loading: true,
+    isCreator: false,
+    // 编辑弹窗
+    showEditModal: false,
+    editForm: {
+      title: '',
+      date: '',
+      location: '',
+      desc: '',
+      maxCount: 20,
+      images: []
+    },
+    submitting: false
   },
 
   onLoad: function (options) {
@@ -36,10 +49,12 @@ Page({
       const data = await api.activity.getDetail(id)
       const openid = app.globalData.openid || ''
       
-      // 根据活动日期自动判断状态
+      // 根据活动日期自动判断状态（已取消优先）
       const today = dayjs().format('YYYY-MM-DD')
       let status
-      if (data.date === today) {
+      if (data.status === 'cancelled') {
+        status = 'cancelled'
+      } else if (data.date === today) {
         status = 'ongoing'
       } else if (data.date < today) {
         status = 'ended'
@@ -56,7 +71,8 @@ Page({
       
       this.setData({
         activity,
-        loading: false
+        loading: false,
+        isCreator: data._openid === openid
       })
     } catch (err) {
       console.error('加载失败', err)
@@ -120,6 +136,130 @@ Page({
     wx.previewImage({
       current,
       urls: images
+    })
+  },
+
+  // ========== 编辑/取消活动 ==========
+
+  onEditTap: function () {
+    const activity = this.data.activity
+    if (!activity) return
+
+    this.setData({
+      showEditModal: true,
+      editForm: {
+        title: activity.title || '',
+        date: activity.date || '',
+        location: activity.location || '',
+        desc: activity.desc || '',
+        maxCount: activity.maxCount || 20,
+        images: activity.images || []
+      }
+    })
+  },
+
+  onCloseEditModal: function () {
+    this.setData({ showEditModal: false })
+  },
+
+  onEditTitleInput: function (e) {
+    this.setData({ 'editForm.title': e.detail.value })
+  },
+
+  onEditDateChange: function (e) {
+    this.setData({ 'editForm.date': e.detail.value, 'editForm.time': e.detail.value })
+  },
+
+  onEditLocationInput: function (e) {
+    this.setData({ 'editForm.location': e.detail.value })
+  },
+
+  onEditDescInput: function (e) {
+    this.setData({ 'editForm.desc': e.detail.value })
+  },
+
+  onEditMaxCountInput: function (e) {
+    this.setData({ 'editForm.maxCount': parseInt(e.detail.value) || 20 })
+  },
+
+  onEditChooseImage: function () {
+    const currentCount = this.data.editForm.images.length
+    wx.chooseMedia({
+      count: 6 - currentCount,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: async (res) => {
+        const tempFiles = res.tempFiles.map(f => f.tempFilePath)
+        util.showLoading('上传中...')
+        try {
+          const cloudPaths = await Promise.all(tempFiles.map(p => image.upload(p, 'activities/')))
+          this.setData({ 'editForm.images': [...this.data.editForm.images, ...cloudPaths] })
+        } catch (err) {
+          util.showToast('上传失败')
+        } finally {
+          util.hideLoading()
+        }
+      }
+    })
+  },
+
+  onEditDeleteImage: function (e) {
+    const idx = e.currentTarget.dataset.index
+    const images = this.data.editForm.images.filter((_, i) => i !== idx)
+    this.setData({ 'editForm.images': images })
+  },
+
+  onEditPreviewImage: function (e) {
+    const url = e.currentTarget.dataset.url
+    util.previewImage(this.data.editForm.images, url)
+  },
+
+  onSaveActivity: async function () {
+    if (this.data.submitting) return
+    const { title, date } = this.data.editForm
+    if (!title.trim()) { util.showToast('请输入活动标题'); return }
+    if (!date) { util.showToast('请选择活动日期'); return }
+
+    this.setData({ submitting: true })
+    util.showLoading('保存中...')
+
+    try {
+      const updateData = { ...this.data.editForm, time: this.data.editForm.date }
+      await api.activity.update(this.data.id, updateData)
+      util.hideLoading()
+      util.showToast('保存成功')
+      this.setData({ showEditModal: false })
+      this.loadDetail(this.data.id)
+    } catch (err) {
+      util.hideLoading()
+      console.error('保存活动失败', err)
+      util.showToast('保存失败')
+    } finally {
+      this.setData({ submitting: false })
+    }
+  },
+
+  onCancelActivity: function () {
+    wx.showModal({
+      title: '取消活动',
+      content: '确定要取消这个活动吗？取消后已报名的邻居将收到通知。',
+      confirmText: '确认取消',
+      confirmColor: '#FF4D4F',
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            wx.showLoading({ title: '处理中...' })
+            await api.activity.cancel(this.data.id)
+            wx.hideLoading()
+            util.showToast('活动已取消')
+            this.loadDetail(this.data.id)
+          } catch (err) {
+            wx.hideLoading()
+            console.error('取消活动失败', err)
+            util.showToast('取消失败')
+          }
+        }
+      }
     })
   },
 

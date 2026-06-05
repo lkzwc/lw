@@ -53,6 +53,10 @@
           {{detail.statusText || detail.status}}
         </view>
       </view>
+      <view class="status-action" wx:if="{{isCreator || isAdmin}}" bindtap="onChangeStatus">
+        <text class="status-action-text">修改状态</text>
+        <text class="status-action-arrow">›</text>
+      </view>
     </view>
     
     <!-- 评论区 -->

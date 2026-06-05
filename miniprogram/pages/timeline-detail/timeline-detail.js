@@ -11,7 +11,9 @@ Page({
     detail: null,
     comments: [],
     commentInput: '',
-    loading: true
+    loading: true,
+    isCreator: false,
+    isAdmin: false
   },
 
   onLoad: function (options) {
@@ -52,6 +54,7 @@ Page({
         desc: raw.desc || '',
         typeLabel: typeMap[raw.type] || '',
         statusText: statusMap[raw.status] || '',
+        status: raw.status || 'pending',
         timeStr: util.formatRelativeTime(raw.createTime),
         images: raw.images || []
       }
@@ -66,9 +69,14 @@ Page({
         timeStr: item.time ? util.formatRelativeTime(new Date(item.time)) : ''
       }))
 
+      const openid = app.globalData.openid || ''
+      const isAdmin = app.globalData.isAdmin || false
+
       this.setData({
         detail,
         comments,
+        isCreator: raw._openid === openid,
+        isAdmin,
         loading: false
       })
     } catch (err) {
@@ -160,6 +168,40 @@ Page({
     wx.previewImage({
       current,
       urls: images
+    })
+  },
+
+  // 修改状态
+  onChangeStatus: function () {
+    const detail = this.data.detail
+    if (!detail) return
+
+    const statusOptions = ['待处理', '处理中', '已解决']
+    const statusValues = ['pending', 'processing', 'resolved']
+
+    wx.showActionSheet({
+      itemList: statusOptions,
+      success: async (res) => {
+        const newStatus = statusValues[res.tapIndex]
+        if (newStatus === detail.status) return
+
+        try {
+          wx.showLoading({ title: '更新中...' })
+          await api.timeline.updateStatus(this.data.id, newStatus)
+          wx.hideLoading()
+
+          const statusMap = { pending: '待处理', processing: '处理中', resolved: '已解决' }
+          this.setData({
+            'detail.status': newStatus,
+            'detail.statusText': statusMap[newStatus]
+          })
+          util.showToast('状态已更新')
+        } catch (err) {
+          wx.hideLoading()
+          console.error('更新状态失败', err)
+          util.showToast('更新失败')
+        }
+      }
     })
   },
 
