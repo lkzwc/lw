@@ -203,7 +203,7 @@ Page({
             // 从列表中移除
             const listMap = { post: 'posts', skill: 'skills', carpool: 'carpools' }
             const listKey = listMap[type]
-            const items = this.data[listKey].filter((_, i) => i !== index)
+            const items = this.data[listKey].filter(item => item._id !== id)
             this.setData({ [listKey]: items })
           } catch (err) {
             wx.hideLoading()

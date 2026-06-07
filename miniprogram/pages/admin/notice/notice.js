@@ -2,6 +2,7 @@
 const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
+const config = require('../../../utils/config')
 
 Page({
   data: {
@@ -100,7 +101,7 @@ Page({
             await api.notice.delete(id)
             wx.hideLoading()
             util.showToast('删除成功')
-            const notices = this.data.notices.filter((_, i) => i !== index)
+            const notices = this.data.notices.filter(item => item._id !== id)
             this.setData({ notices, totalCount: notices.length })
           } catch (err) {
             wx.hideLoading()
@@ -156,13 +157,45 @@ Page({
         content: content.trim(),
         status
       }
+
+      // 判断是否需要触发推送：新建且为 active，或从非 active 改为 active
+      const prevNotice = this.data.editId
+        ? this.data.notices.find(n => n._id === this.data.editId)
+        : null
+      const wasActive = prevNotice && prevNotice.status === 'active'
+      const shouldPush = status === 'active' && !wasActive
+
+      let noticeId = this.data.editId
       
       if (this.data.editId) {
         await api.notice.update(this.data.editId, data)
       } else {
-        await api.notice.create(data)
+        noticeId = await api.notice.create(data)
       }
       
+      // 公告首次发布 → 异步调用云函数批量推送订阅消息
+      if (shouldPush && config.subscribeTemplates.noticePublish) {
+        const now = new Date()
+        const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+
+        wx.cloud.callFunction({
+          name: 'sendBatchNotice',
+          data: {
+            templateId: config.subscribeTemplates.noticePublish,
+            noticeId: noticeId,
+            data: {
+              thing1: { value: title.trim() },
+              thing2: { value: content.trim().slice(0, 20) },
+              time3: { value: timeStr }
+            }
+          }
+        }).then(res => {
+          console.log('[sendBatchNotice] 推送完成', res.result)
+        }).catch(err => {
+          console.error('[sendBatchNotice] 推送失败', err)
+        })
+      }
+
       util.hideLoading()
       util.showToast('保存成功')
       this.onCloseModal()

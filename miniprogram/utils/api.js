@@ -82,6 +82,9 @@ const postApi = {
       const res = await db.collection('posts').doc(postId).get()
       const post = res.data
 
+      // 从 likedBy 数组计算真实点赞数
+      post.likeCount = (post.likedBy || []).length
+
       // 获取作者最新用户信息
       const enriched = await enrichWithUserInfo([post])
       return enriched[0]
@@ -336,6 +339,12 @@ const skillApi = {
 
       listRes.data = await enrichWithUserInfo(listRes.data)
 
+      // 从 likedBy 数组计算真实点赞数
+      listRes.data = listRes.data.map(item => ({
+        ...item,
+        likeCount: (item.likedBy || []).length
+      }))
+
       return {
         list: listRes.data,
         total: countRes.total,
@@ -352,6 +361,9 @@ const skillApi = {
     try {
       const res = await db.collection('skills').doc(skillId).get()
       const skill = res.data
+
+      // 从 likedBy 数组计算真实点赞数（不依赖 likeCount 字段）
+      skill.likeCount = (skill.likedBy || []).length
 
       // 获取作者最新用户信息
       const enriched = await enrichWithUserInfo([skill])
@@ -619,7 +631,7 @@ const noticeApi = {
   create: async (data) => {
     try {
       const res = await db.collection('notices').add({
-        data: { ...data, status: 'active', createTime: db.serverDate(), updateTime: db.serverDate() }
+        data: { status: 'active', ...data, createTime: db.serverDate(), updateTime: db.serverDate() }
       })
       return res._id
     } catch (err) {
@@ -641,7 +653,7 @@ const noticeApi = {
   // 删除公告
   delete: async (noticeId) => {
     try {
-      await db.collection('notices').doc(noticeId).update({ data: { status: 'deleted' } })
+      await db.collection('notices').doc(noticeId).update({ data: { status: 'deleted', updateTime: db.serverDate() } })
     } catch (err) {
       console.error('[api.noticeApi.delete]', err)
       throw err

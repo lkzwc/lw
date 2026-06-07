@@ -24,7 +24,7 @@ Page({
     row1Menus: [
       { id: 'property', name: '一键物业', icon: 'icon-wuyebaoxiu' },
       { id: 'manager', name: '一键楼管', icon: 'icon-kefu' },
-      { id: 'phonebook', name: '电话本', icon: 'icon-dianhua' }
+      { id: 'phonebook', name: '电话本', icon: 'icon-bangzhuzhongxin' }
     ],
     
     // 第二行
@@ -46,6 +46,7 @@ Page({
   },
 
   onLoad: function () {
+    this._loaded = false
     this.loadData()
   },
 
@@ -54,6 +55,12 @@ Page({
       this.getTabBar().setData({
         selected: 0
       })
+    }
+    // 非首次显示时刷新数据（从详情页返回时同步点赞等状态）
+    if (this._loaded) {
+      this.loadData()
+    } else {
+      this._loaded = true
     }
   },
 

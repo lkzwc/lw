@@ -99,7 +99,7 @@ Page({
             util.showToast('已取消点赞')
 
             // 从列表中移除
-            const posts = this.data.posts.filter((_, i) => i !== index)
+            const posts = this.data.posts.filter(item => item._id !== id)
             this.setData({ posts })
           } catch (err) {
             console.error('取消点赞失败', err)
@@ -126,7 +126,7 @@ Page({
             await api.post.like(id, app.globalData.openid)
             util.showToast('已取消点赞')
 
-            const posts = this.data.posts.filter((_, i) => i !== index)
+            const posts = this.data.posts.filter(item => item._id !== id)
             this.setData({ posts })
           } catch (err) {
             console.error('取消点赞失败', err)

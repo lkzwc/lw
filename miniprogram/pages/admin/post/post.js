@@ -78,7 +78,7 @@ Page({
             util.showToast('删除成功')
 
             // 从列表移除
-            const posts = this.data.posts.filter((_, i) => i !== index)
+            const posts = this.data.posts.filter(item => item._id !== id)
             this.setData({ posts })
           } catch (err) {
             console.error('删除失败', err)

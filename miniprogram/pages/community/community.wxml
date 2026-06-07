@@ -101,7 +101,7 @@
             <text class="stat-num">{{item.commentCount || 0}}</text>
           </view>
           <button class="post-stat share-btn" open-type="share" catchtap="stopPropagation">
-            <text class="iconfont icon-zhuanfa icon-lg"></text>
+            <text class="iconfont icon-fenxiang1 icon-lg"></text>
             <text class="stat-num">转发</text>
           </button>
         </view>

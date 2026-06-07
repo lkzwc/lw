@@ -1,4 +1,5 @@
 /* components/skill-card/skill-card.wxss */
+@import '../../styles/iconfont.wxss';
 
 .skill-card {
   background: #fff;
@@ -95,6 +96,29 @@
 }
 
 .skill-meta {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
   font-size: 22rpx;
   color: #bbb;
+}
+
+.meta-num {
+  font-size: 22rpx;
+  color: #bbb;
+}
+
+.meta-icon {
+  font-size: 30rpx;
+  color: #bbb;
+}
+
+.meta-icon.icon-liulan {
+  font-size: 35rpx;
+}
+
+.meta-divider {
+  font-size: 18rpx;
+  color: #ddd;
+  margin: 0 4rpx;
 }

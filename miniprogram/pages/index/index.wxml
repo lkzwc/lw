@@ -102,7 +102,7 @@
           <view class="skill-info">
             <view class="skill-title-row">
               <text class="skill-title">{{item.title}}</text>
-              <text class="skill-likes"><text class="iconfont icon-aixin"></text> {{item.likes}}</text>
+              <text class="skill-likes"><text class="iconfont icon-pingjia1"></text> {{item.likes}}</text>
             </view>
             <view class="skill-meta">
               <image class="skill-avatar" src="{{item.avatar || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>

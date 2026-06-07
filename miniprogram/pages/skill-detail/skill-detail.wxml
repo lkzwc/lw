@@ -69,8 +69,8 @@
         <text class="stat-label">次浏览</text>
       </view>
       <view class="stat-divider"></view>
-      <view class="stat-item">
-        <text class="iconfont icon-aixin stat-icon liked"></text>
+      <view class="stat-item stat-item-tappable {{isLiked ? 'liked' : ''}}" catchtap="onLike">
+        <text class="iconfont icon-pingjia1 stat-icon {{isLiked ? 'liked' : ''}}"></text>
         <text class="stat-num">{{skill.likeCount || 0}}</text>
         <text class="stat-label">人点赞</text>
       </view>
@@ -79,10 +79,6 @@
 
   <!-- 底部操作栏 -->
   <view class="bottom-bar" wx:if="{{skill}}">
-    <view class="like-btn {{isLiked ? 'liked' : ''}}" bindtap="onLike">
-      <text class="iconfont {{isLiked ? 'icon-aixin icon-lg' : 'icon-aixin icon-lg'}}"></text>
-      <text class="like-count">{{skill.likeCount || 0}}</text>
-    </view>
     <view class="edit-btn" wx:if="{{isCreator}}" bindtap="onEditTap">
       <text class="edit-btn-text">编辑</text>
     </view>

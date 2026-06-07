@@ -2,13 +2,11 @@ const app = getApp()
 const api = require('../../utils/api')
 const util = require('../../utils/util')
 
-const PHASES = ['一期', '二期', '三期', '四期']
-
 Page({
   data: {
     statusBarHeight: 20,
-    phases: PHASES,
-    currentPhase: '一期',
+    phases: [],
+    currentPhase: '',
     phonebookMap: {},
     contacts: [],
     loading: true
@@ -16,14 +14,7 @@ Page({
 
   onLoad: function () {
     const sysInfo = wx.getSystemInfoSync()
-    const userPhase = app.globalData.userInfo && app.globalData.userInfo.phase
-    const currentPhase = PHASES.includes(userPhase) ? userPhase : '一期'
-
-    this.setData({
-      statusBarHeight: sysInfo.statusBarHeight,
-      currentPhase
-    })
-
+    this.setData({ statusBarHeight: sysInfo.statusBarHeight })
     this.loadPhonebooks()
   },
 
@@ -31,7 +22,9 @@ Page({
     this.setData({ loading: true })
 
     try {
-      const list = await api.phonebook.getList(PHASES)
+      // 从数据库获取所有电话本记录，每条记录就是一个 TAB
+      const list = await api.phonebook.getList()
+      const phases = list.map(item => item.phase).filter(Boolean)
       const phonebookMap = {}
 
       list.forEach(item => {
@@ -39,9 +32,15 @@ Page({
         phonebookMap[item.phase] = this.normalizeContacts(item)
       })
 
+      // 优先选中用户所在期号，否则选第一个
+      const userPhase = app.globalData.userInfo && app.globalData.userInfo.phase
+      const currentPhase = phases.includes(userPhase) ? userPhase : (phases[0] || '')
+
       this.setData({
+        phases,
+        currentPhase,
         phonebookMap,
-        contacts: phonebookMap[this.data.currentPhase] || [],
+        contacts: phonebookMap[currentPhase] || [],
         loading: false
       })
     } catch (err) {

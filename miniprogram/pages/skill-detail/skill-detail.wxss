@@ -188,6 +188,22 @@
   gap: 8rpx;
 }
 
+/* 可点击的点赞项 */
+.stat-item-tappable {
+  padding: 8rpx 16rpx;
+  border-radius: 24rpx;
+  transition: background 0.2s;
+}
+
+.stat-item-tappable:active {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.stat-item-tappable.liked .stat-num,
+.stat-item-tappable.liked .stat-label {
+  color: #FF6B6B;
+}
+
 .stat-icon {
   font-size: 30rpx;
   color: #999;
@@ -222,7 +238,8 @@
   right: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
+  gap: 20rpx;
   padding: 20rpx 32rpx;
   padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
   background: #FFFFFF;
@@ -230,35 +247,7 @@
   z-index: 100;
 }
 
-/* 点赞按钮 */
-.like-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100rpx;
-  gap: 2rpx;
-}
-
-.like-btn .iconfont {
-  font-size: 44rpx;
-  color: #999;
-  transition: all 0.2s;
-}
-
-.like-btn.liked .iconfont {
-  color: #FF6B6B;
-}
-
-.like-count {
-  font-size: 22rpx;
-  color: #999;
-}
-
-.like-btn.liked .like-count {
-  color: #FF6B6B;
-}
-
+/* 拨打电话按钮 */
 .contact-btn {
   display: flex;
   align-items: center;

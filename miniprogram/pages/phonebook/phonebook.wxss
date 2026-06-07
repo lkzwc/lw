@@ -6,7 +6,7 @@
 
 .phase-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(120rpx, 1fr));
   gap: 12rpx;
   margin: 24rpx 32rpx;
   padding: 10rpx;

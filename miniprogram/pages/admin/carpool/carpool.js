@@ -62,7 +62,7 @@ Page({
             await api.carpool.delete(id)
             util.showToast('删除成功')
 
-            const carpools = this.data.carpools.filter((_, i) => i !== index)
+            const carpools = this.data.carpools.filter(item => item._id !== id)
             this.setData({
               carpools,
               totalCount: this.data.totalCount - 1

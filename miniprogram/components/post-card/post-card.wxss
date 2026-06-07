@@ -1,4 +1,5 @@
 /* components/post-card/post-card.wxss */
+@import '../../styles/iconfont.wxss';
 
 .post-card {
   padding: 28rpx;

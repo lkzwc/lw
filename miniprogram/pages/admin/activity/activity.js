@@ -109,7 +109,7 @@ Page({
             wx.hideLoading()
             util.showToast('删除成功')
 
-            const activities = this.data.activities.filter((_, i) => i !== index)
+            const activities = this.data.activities.filter(item => item._id !== id)
             this.setData({
               activities,
               totalCount: this.data.totalCount - 1

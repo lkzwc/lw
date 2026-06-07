@@ -8,6 +8,7 @@ module.exports = {
     { id: 'tutor', name: '家教辅导', iconClass: 'icon-bangzhuzhongxin' },
     { id: 'moving', name: '搬家服务', iconClass: 'icon-qiche' },
     { id: 'pet', name: '宠物照料', iconClass: 'icon-aixin' },
+    { id: 'food', name: '美食预定', iconClass: 'icon-aixin' },
     { id: 'other', name: '其他', iconClass: 'icon-pingjia' }
   ],
   
@@ -55,6 +56,8 @@ module.exports = {
   subscribeTemplates: {
     // 评论回复通知 - 通知帖子作者有人评论
     commentReply: '19XJ-vNa8CD9RTDJG42yqTGklIkX0lep2o2CR50yVFI',
+    // 公告发布通知 - 新公告发布时通知订阅用户
+    noticePublish: '', // TODO: 在微信公众平台后台申请公告通知模板后填入
     // 活动提醒 - 活动开始前通知报名用户
     activityReminder: '' // TODO: 在微信公众平台后台申请活动提醒模板后填入
   }

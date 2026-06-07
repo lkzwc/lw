@@ -160,7 +160,7 @@ Page({
 
   // 删除技能
   _deleteSkill: function (id, index) {
-    wx.showDialog({
+    wx.showModal({
       title: '确认删除',
       content: '删除后无法恢复，确定要删除这条技能吗？',
       confirmColor: '#FF4D4F',
@@ -171,7 +171,7 @@ Page({
             await api.skill.delete(id)
             wx.hideLoading()
             util.showToast('删除成功')
-            const skills = this.data.skills.filter((_, i) => i !== index)
+            const skills = this.data.skills.filter(item => item._id !== id)
             const homeCount = skills.filter(item => item.showHome).length
             this.setData({ skills, totalCount: skills.length, homeCount })
           } catch (err) {
