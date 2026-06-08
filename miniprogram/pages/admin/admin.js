@@ -80,6 +80,9 @@ Page({
   onUserManage: function () {
     wx.navigateTo({ url: '/pages/admin/user/user' })
   },
+  onSystemLog: function () {
+    wx.navigateTo({ url: '/pages/admin/system/system' })
+  },
 
   onBackTap: function () {
     wx.navigateBack({

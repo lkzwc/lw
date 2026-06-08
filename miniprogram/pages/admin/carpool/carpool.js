@@ -2,6 +2,7 @@
 const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
+const sysLog = require('../../../utils/systemLog')
 
 Page({
   data: {
@@ -61,6 +62,7 @@ Page({
           try {
             await api.carpool.delete(id)
             util.showToast('删除成功')
+            sysLog.log({ action: 'delete', target: 'carpools', summary: '删除拼车信息' })
 
             const carpools = this.data.carpools.filter(item => item._id !== id)
             this.setData({

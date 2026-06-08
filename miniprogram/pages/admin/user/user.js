@@ -1,6 +1,7 @@
 // pages/admin/user/user.js
 const app = getApp()
 const util = require('../../../utils/util')
+const sysLog = require('../../../utils/systemLog')
 const db = wx.cloud.database()
 const _ = db.command
 
@@ -136,6 +137,7 @@ Page({
 
             this.setData({ users, filteredUsers, bannedCount })
             util.showToast(newBanned ? '已封禁' : '已解封')
+            sysLog.log({ action: newBanned ? 'delete' : 'update', target: 'users', summary: (newBanned ? '封禁' : '解封') + '用户「' + user.nickName + '」' })
           } catch (err) {
             console.error('操作失败', err)
             util.showToast('操作失败')

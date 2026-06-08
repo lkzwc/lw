@@ -2,6 +2,7 @@
 const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
+const sysLog = require('../../../utils/systemLog')
 const dayjs = require('dayjs')
 const db = wx.cloud.database()
 
@@ -108,6 +109,7 @@ Page({
             })
             wx.hideLoading()
             util.showToast('删除成功')
+            sysLog.log({ action: 'delete', target: 'activities', summary: '删除活动' })
 
             const activities = this.data.activities.filter(item => item._id !== id)
             this.setData({

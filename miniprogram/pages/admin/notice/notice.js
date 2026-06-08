@@ -3,6 +3,7 @@ const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
 const config = require('../../../utils/config')
+const sysLog = require('../../../utils/systemLog')
 
 Page({
   data: {
@@ -101,6 +102,7 @@ Page({
             await api.notice.delete(id)
             wx.hideLoading()
             util.showToast('删除成功')
+            sysLog.log({ action: 'delete', target: 'notices', summary: '删除公告「' + (this.data.notices.find(n => n._id === id) || {}).title + '」' })
             const notices = this.data.notices.filter(item => item._id !== id)
             this.setData({ notices, totalCount: notices.length })
           } catch (err) {
@@ -190,14 +192,33 @@ Page({
             }
           }
         }).then(res => {
-          console.log('[sendBatchNotice] 推送完成', res.result)
+          const r = res.result || {}
+          console.log('[sendBatchNotice] 推送完成', r)
+          // 推送统计写入系统日志
+          sysLog.log({
+            action: 'publish',
+            target: 'subscriptions',
+            summary: `公告推送完成：订阅 ${r.total || 0} 人，成功 ${r.sent || 0}，失败 ${r.failed || 0}`,
+            extra: { type: 'push_stats', noticeId, total: r.total, sent: r.sent, failed: r.failed }
+          })
         }).catch(err => {
           console.error('[sendBatchNotice] 推送失败', err)
+          sysLog.log({
+            action: 'publish',
+            target: 'subscriptions',
+            summary: '公告推送失败：' + (err.errMsg || err.message || '未知错误'),
+            extra: { type: 'push_error', noticeId }
+          })
         })
       }
 
       util.hideLoading()
       util.showToast('保存成功')
+      sysLog.log({
+        action: this.data.editId ? 'update' : (status === 'active' ? 'publish' : 'create'),
+        target: 'notices',
+        summary: (this.data.editId ? '编辑' : '新增') + '公告「' + title.trim() + '」'
+      })
       this.onCloseModal()
       this.loadNotices()
     } catch (err) {

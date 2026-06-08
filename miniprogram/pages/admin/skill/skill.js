@@ -2,6 +2,7 @@
 const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
+const sysLog = require('../../../utils/systemLog')
 
 Page({
   data: {
@@ -91,6 +92,7 @@ Page({
         
         this.setData({ skills, homeCount })
         util.showToast(newShowHome ? '已设为首页展示' : '已取消首页展示')
+        sysLog.log({ action: 'toggle', target: 'skills', summary: (newShowHome ? '设置' : '取消') + '技能「' + skill.title + '」首页展示' })
       } catch (err) {
         console.error('更新失败', err)
         util.showToast('操作失败')
@@ -152,6 +154,7 @@ Page({
       const homeCount = skills.filter(item => item.showHome).length
       this.setData({ skills, homeCount })
       util.showToast(newShowHome ? '已设为首页展示' : '已取消首页展示')
+      sysLog.log({ action: 'toggle', target: 'skills', summary: (newShowHome ? '设置' : '取消') + '技能「' + skill.title + '」首页展示' })
     } catch (err) {
       console.error('切换首页展示失败', err)
       util.showToast('操作失败')
@@ -171,6 +174,7 @@ Page({
             await api.skill.delete(id)
             wx.hideLoading()
             util.showToast('删除成功')
+            sysLog.log({ action: 'delete', target: 'skills', summary: '删除技能「' + (this.data.skills.find(s => s._id === id) || {}).title + '」' })
             const skills = this.data.skills.filter(item => item._id !== id)
             const homeCount = skills.filter(item => item.showHome).length
             this.setData({ skills, totalCount: skills.length, homeCount })
@@ -264,6 +268,7 @@ Page({
       
       util.hideLoading()
       util.showToast('保存成功')
+      sysLog.log({ action: 'update', target: 'skills', summary: '编辑技能「' + title.trim() + '」' })
       this.onCloseDialog()
       this.loadSkills()
     } catch (err) {

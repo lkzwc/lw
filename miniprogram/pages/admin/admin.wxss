@@ -184,6 +184,7 @@
 .menu-icon--cyan { background: linear-gradient(135deg, #00ACC1, #4DD0E1); }
 .menu-icon--red { background: linear-gradient(135deg, #E53935, #EF5350); }
 .menu-icon--purple { background: linear-gradient(135deg, #7E57C2, #AB82FF); }
+.menu-icon--slate { background: linear-gradient(135deg, #546E7A, #78909C); }
 
 .menu-info {
   flex: 1;

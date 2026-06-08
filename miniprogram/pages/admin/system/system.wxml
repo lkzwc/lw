@@ -1,0 +1,129 @@
+<!--pages/admin/system/system.wxml-->
+<view class="system-page">
+  <!-- 自定义导航栏 -->
+  <view class="custom-nav">
+    <view class="nav-placeholder" style="height: {{statusBarHeight || 0}}px;"></view>
+    <view class="nav-bar">
+      <view class="nav-back" bindtap="onBackTap">
+        <text class="nav-back-icon">‹</text>
+      </view>
+      <text class="nav-title">系统日志</text>
+      <view class="nav-right"></view>
+    </view>
+  </view>
+  <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
+
+  <!-- ===== 顶部数据看板 ===== -->
+  <view class="dashboard-card">
+    <view class="dashboard-header">
+      <text class="dashboard-title">操作统计</text>
+      <text class="dashboard-subtitle">共 {{statsTotal}} 条记录</text>
+    </view>
+    <view class="dashboard-grid">
+      <view class="dash-item" wx:for="{{statsCards}}" wx:key="key"
+            bindtap="onTabTap" data-key="{{item.key}}">
+        <view class="dash-dot" style="background: {{item.color}};"></view>
+        <text class="dash-count">{{item.count}}</text>
+        <text class="dash-label">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 订阅消息统计（紧凑版） ===== -->
+  <view class="sub-card">
+    <view class="sub-row">
+      <view class="sub-left">
+        <text class="sub-title">订阅消息</text>
+        <text class="sub-total">共 {{subTotal}} 张</text>
+      </view>
+      <view class="sub-pills">
+        <view class="sub-pill sub-pill--green">
+          <text class="sub-pill-num">{{subAvailable}}</text>
+          <text class="sub-pill-label">待使用</text>
+        </view>
+        <view class="sub-pill sub-pill--blue">
+          <text class="sub-pill-num">{{subUsed}}</text>
+          <text class="sub-pill-label">已推送</text>
+        </view>
+      </view>
+    </view>
+    <!-- 推送历史 -->
+    <view class="push-history" wx:if="{{pushHistory.length > 0}}">
+      <view class="push-item" wx:for="{{pushHistory}}" wx:key="_id">
+        <text class="push-summary">{{item.summary}}</text>
+        <view class="push-meta">
+          <text class="push-time">{{item.timeStr}}</text>
+          <text class="push-badge" wx:if="{{item.stats.sent !== undefined}}">{{item.stats.sent}}✓{{item.stats.failed > 0 ? ' ' + item.stats.failed + '✗' : ''}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ===== 数据维护 ===== -->
+  <view class="maintain-card">
+    <view class="maintain-info">
+      <text class="maintain-title">数据维护</text>
+      <text class="maintain-desc">自动清理 6 个月前的操作日志和已使用票据</text>
+    </view>
+    <view class="maintain-btn {{cleaning ? 'maintain-btn--disabled' : ''}}" bindtap="onCleanLogs">
+      <text class="maintain-btn-text">{{cleaning ? '清理中...' : '立即清理'}}</text>
+    </view>
+  </view>
+
+  <!-- ===== 筛选 Tab ===== -->
+  <scroll-view class="tab-scroll" scroll-x enable-flex>
+    <view class="tab-list">
+      <view class="tab-item {{activeTab === item.key ? 'tab-active' : ''}}"
+            wx:for="{{tabs}}" wx:key="key"
+            bindtap="onTabTap" data-key="{{item.key}}">
+        <text class="tab-text">{{item.label}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- ===== 时间线列表 ===== -->
+  <view class="timeline" wx:if="{{logs.length > 0}}">
+    <view class="timeline-item" wx:for="{{logs}}" wx:key="_id">
+      <!-- 左侧轨道 -->
+      <view class="timeline-track">
+        <view class="timeline-dot" style="background: {{item.actionColor}};"></view>
+        <view class="timeline-line" wx:if="{{index < logs.length - 1}}"></view>
+      </view>
+      <!-- 右侧卡片 -->
+      <view class="timeline-card">
+        <view class="timeline-header">
+          <view class="action-tag" style="background: {{item.actionBg}}; color: {{item.actionColor}};">
+            <text class="tag-icon">{{item.actionIcon}}</text>
+            {{item.actionLabel}}
+          </view>
+          <text class="timeline-time">{{item.relativeTime}}</text>
+        </view>
+        <text class="timeline-summary">{{item.summary}}</text>
+        <view class="timeline-footer" wx:if="{{item.target || item.operator}}">
+          <text class="timeline-target" wx:if="{{item.target}}">{{item.target}}</text>
+          <text class="timeline-operator">{{item.operator}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 加载更多 -->
+    <view class="load-more" wx:if="{{hasMore}}" bindtap="onLoadMore">
+      <text class="load-more-text">{{loading ? '加载中...' : '加载更多'}}</text>
+    </view>
+    <view class="load-more" wx:elif="{{logs.length > 0}}">
+      <text class="load-more-text load-more-end">— 没有更多了 —</text>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:elif="{{!loading}}">
+    <text class="empty-icon">📋</text>
+    <text class="empty-title">暂无操作记录</text>
+    <text class="empty-desc">管理后台的操作会自动记录在这里</text>
+  </view>
+
+  <!-- 首次加载 -->
+  <view class="loading-state" wx:if="{{loading && logs.length === 0}}">
+    <text class="loading-text">加载中...</text>
+  </view>
+</view>

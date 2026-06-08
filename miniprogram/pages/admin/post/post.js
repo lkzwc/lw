@@ -2,6 +2,7 @@
 const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
+const sysLog = require('../../../utils/systemLog')
 const dayjs = require('dayjs')
 
 Page({
@@ -76,6 +77,7 @@ Page({
           try {
             await api.post.delete(id)
             util.showToast('删除成功')
+            sysLog.log({ action: 'delete', target: 'posts', summary: '删除帖子' })
 
             // 从列表移除
             const posts = this.data.posts.filter(item => item._id !== id)
