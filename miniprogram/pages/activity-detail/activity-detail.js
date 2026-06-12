@@ -6,6 +6,7 @@ const subscribe = require('../../utils/subscribe') // 订阅消息囤票模块
 const dayjs = require('dayjs')
 const api = require('../../utils/api')
 const image = require('../../utils/image')
+const systemLog = require('../../utils/systemLog')
 
 Page({
   data: {
@@ -118,6 +119,20 @@ Page({
           'activity.joinCount': (activity.joinCount || 0) + 1
         })
         util.showToast('报名成功')
+
+        // 通知活动发起人（fire-and-forget）
+        const userInfo = app.globalData.userInfo || {}
+        subscribe.sendActivityJoinNotification({
+          creatorOpenid: activity._openid,
+          activityId: activity._id,
+          activityTitle: activity.title,
+          joinerName: userInfo.nickName || '邻居'
+        })
+        systemLog.log({
+          action: 'publish',
+          target: 'activities',
+          summary: `报名活动「${activity.title}」，已通知发起人`
+        })
 
         // 囤票：报名成功后请求所有模板订阅授权
         subscribe.requestSubscribe()
@@ -247,7 +262,48 @@ Page({
         if (res.confirm) {
           try {
             wx.showLoading({ title: '处理中...' })
+
+            // 先获取报名用户列表（用于后续通知）
+            const joinedUsers = await api.activity.getJoinedUsers(this.data.id)
+
+            // 取消活动
             await api.activity.cancel(this.data.id)
+
+            // 通知已报名用户（fire-and-forget）
+            const cancelTemplateId = config.subscribeTemplates.activityCancel
+            if (cancelTemplateId && joinedUsers.length > 0) {
+              const activity = this.data.activity || {}
+              wx.cloud.callFunction({
+                name: 'notifyActivityUsers',
+                data: {
+                  activityId: this.data.id,
+                  templateId: cancelTemplateId,
+                  data: {
+                    thing1: { value: activity.title || '活动' },
+                    thing2: { value: '活动已取消' },
+                    time3: { value: util.formatTime(new Date()) }
+                  },
+                  page: `/pages/activity-detail/activity-detail?id=${this.data.id}`
+                }
+              }).then(r => {
+                const result = r.result || {}
+                systemLog.log({
+                  action: 'publish',
+                  target: 'activities',
+                  summary: `取消活动「${activity.title}」，通知 ${result.sent || 0}/${joinedUsers.length} 位报名用户`,
+                  extra: { type: 'cancel_notify', activityId: this.data.id, sent: result.sent, failed: result.failed }
+                })
+              }).catch(err => {
+                console.warn('取消活动通知发送失败', err)
+              })
+            }
+
+            systemLog.log({
+              action: 'update',
+              target: 'activities',
+              summary: `取消活动「${(this.data.activity || {}).title || ''}」`
+            })
+
             wx.hideLoading()
             util.showToast('活动已取消')
             this.loadDetail(this.data.id)

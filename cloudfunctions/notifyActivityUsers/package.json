@@ -1,0 +1,9 @@
+{
+  "name": "notifyActivityUsers",
+  "version": "1.0.0",
+  "description": "活动取消时批量通知已报名用户",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

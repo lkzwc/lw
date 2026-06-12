@@ -931,6 +931,17 @@ const activityApi = {
       console.error('[api.activityApi.cancel]', err)
       throw err
     }
+  },
+
+  // 查询活动报名用户 openid 列表（用于取消时发通知）
+  getJoinedUsers: async (activityId) => {
+    try {
+      const res = await db.collection('activities').doc(activityId).get()
+      return res.data.joinedBy || []
+    } catch (err) {
+      console.error('[api.activityApi.getJoinedUsers]', err)
+      return []
+    }
   }
 }
 

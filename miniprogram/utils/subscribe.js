@@ -10,6 +10,7 @@
  */
 
 const config = require('./config')
+const util = require('./util')
 
 /**
  * 请求订阅授权（囤票）
@@ -75,8 +76,39 @@ function showSubscribeSettingGuide() {
   })
 }
 
+/**
+ * 发送活动报名通知给发起人
+ * @param {object} params
+ * @param {string} params.creatorOpenid - 活动发起人 openid
+ * @param {string} params.activityId - 活动 ID
+ * @param {string} params.activityTitle - 活动标题
+ * @param {string} params.joinerName - 报名人昵称
+ */
+function sendActivityJoinNotification(params) {
+  const { creatorOpenid, activityId, activityTitle, joinerName } = params
+  const templateId = config.subscribeTemplates.activityJoin
+  if (!templateId || !creatorOpenid) return
+
+  wx.cloud.callFunction({
+    name: 'sendSubscribeMessage',
+    data: {
+      openid: creatorOpenid,
+      templateId,
+      data: {
+        thing1: { value: activityTitle },
+        thing2: { value: joinerName || '邻居' },
+        time3: { value: util.formatTime(new Date()) }
+      },
+      page: `/pages/activity-detail/activity-detail?id=${activityId}`
+    }
+  }).catch(err => {
+    console.warn('[subscribe] 活动报名通知发送失败', err)
+  })
+}
+
 module.exports = {
   requestSubscribe,
   recordSubscription,
-  showSubscribeSettingGuide
+  showSubscribeSettingGuide,
+  sendActivityJoinNotification
 }
