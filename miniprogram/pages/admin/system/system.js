@@ -40,7 +40,9 @@ Page({
     total: 0,
     page: 1,
     // 清理
-    cleaning: false
+    cleaning: false,
+    // 初始化
+    initializing: false
   },
 
   onLoad: function () {
@@ -184,6 +186,42 @@ Page({
           util.showToast('清理失败')
         }
         this.setData({ cleaning: false })
+      }
+    })
+  },
+
+  // 一键初始化数据库
+  onInitDatabase: function () {
+    if (this.data.initializing) return
+    wx.showModal({
+      title: '初始化数据库',
+      content: '将创建全部数据库集合，并写入「通用 + 一至四期」电话本基础数据。已存在的集合和数据会自动跳过，不会覆盖。确定要继续吗？',
+      confirmText: '初始化',
+      success: async (res) => {
+        if (!res.confirm) return
+        this.setData({ initializing: true })
+        wx.showLoading({ title: '初始化中...', mask: true })
+        try {
+          const result = await wx.cloud.callFunction({ name: 'initDatabase' })
+          const r = result.result || {}
+          wx.hideLoading()
+          if (r.success) {
+            const created = r.createdCount || 0
+            const added = (r.phonebooks && r.phonebooks.added || []).join('、') || '无'
+            wx.showModal({
+              title: '初始化完成',
+              content: `新建集合 ${created} 个（其余已存在）\n新增电话本：${added}`,
+              showCancel: false
+            })
+          } else {
+            wx.showModal({ title: '初始化失败', content: r.errMsg || '未知错误', showCancel: false })
+          }
+        } catch (err) {
+          wx.hideLoading()
+          console.error('初始化数据库失败', err)
+          util.showToast('初始化失败，请确认云函数已部署')
+        }
+        this.setData({ initializing: false })
       }
     })
   },

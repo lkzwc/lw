@@ -70,6 +70,17 @@
     </view>
   </view>
 
+  <!-- ===== 初始化数据库 ===== -->
+  <view class="maintain-card">
+    <view class="maintain-info">
+      <text class="maintain-title">初始化数据库</text>
+      <text class="maintain-desc">一键创建全部集合并写入电话本基础数据，已存在的自动跳过</text>
+    </view>
+    <view class="maintain-btn {{initializing ? 'maintain-btn--disabled' : ''}}" bindtap="onInitDatabase">
+      <text class="maintain-btn-text">{{initializing ? '初始化中...' : '一键初始化'}}</text>
+    </view>
+  </view>
+
   <!-- ===== 筛选 Tab ===== -->
   <scroll-view class="tab-scroll" scroll-x enable-flex>
     <view class="tab-list">

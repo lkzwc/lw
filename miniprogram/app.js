@@ -77,13 +77,20 @@ App({
     }
   },
 
-  // 检查管理员状态
-  checkAdminStatus: function (openid) {
-    // 只有指定的 openid 才是管理员
-    const adminOpenId = 'onv5k3UOPWVZb5YVlKP3QqLHaLJc';
-    if (openid === adminOpenId) {
-      this.globalData.isAdmin = true;
-      wx.setStorageSync('isAdmin', true);
+  // 检查管理员状态（从 users 集合读取 isAdmin 标记，首个注册用户即为管理员）
+  checkAdminStatus: async function (openid) {
+    try {
+      const db = wx.cloud.database();
+      const res = await db.collection('users')
+        .where({ _openid: openid })
+        .field({ isAdmin: true })
+        .get();
+      if (res.data.length > 0 && res.data[0].isAdmin) {
+        this.globalData.isAdmin = true;
+        wx.setStorageSync('isAdmin', true);
+      }
+    } catch (err) {
+      console.warn('检查管理员状态失败', err);
     }
   },
 
@@ -101,17 +108,23 @@ App({
 
           let userInfo
           if (existRes.data.length === 0) {
-            // 新用户：创建默认资料
+            // 新用户：创建默认资料；首个注册用户自动成为管理员
+            const countRes = await db.collection('users').count()
+            const isFirstUser = countRes.total === 0
             const defaultInfo = { nickName: '邻居', avatarUrl: '', phase: '', building: '' }
             await db.collection('users').add({
               data: {
                 ...defaultInfo,
-                isAdmin: false,
+                isAdmin: isFirstUser,
                 createTime: db.serverDate(),
                 updateTime: db.serverDate()
               }
             })
             userInfo = defaultInfo
+            if (isFirstUser) {
+              this.globalData.isAdmin = true
+              wx.setStorageSync('isAdmin', true)
+            }
           } else {
             // 老用户：读取现有资料
             const u = existRes.data[0]
@@ -201,16 +214,22 @@ App({
     }).get()
 
     if (existRes.data.length === 0) {
-      // 新用户
+      // 新用户；首个注册用户自动成为管理员
+      const countRes = await db.collection('users').count()
+      const isFirstUser = countRes.total === 0
       await db.collection('users').add({
         data: {
           nickName: userInfo.nickName,
           avatarUrl,
-          isAdmin: false,
+          isAdmin: isFirstUser,
           createTime: db.serverDate(),
           updateTime: db.serverDate()
         }
       });
+      if (isFirstUser) {
+        this.globalData.isAdmin = true;
+        wx.setStorageSync('isAdmin', true);
+      }
     } else {
       // 更新用户信息（头像每次登录都刷新，确保最新）
       const existing = existRes.data[0]

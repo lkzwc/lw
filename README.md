@@ -29,7 +29,7 @@
 路线发布（长期/单次）、时间选择器、座位管理、联系车主。
 
 ### 电话本
-按期号组织（一至四期）、常用电话一键拨打。
+按分类组织（通用、一至四期）、常用电话一键拨打。
 
 ## 技术栈
 
@@ -83,7 +83,11 @@ lw/
 ├── cloudfunctions/         # 云函数
 │   ├── getOpenId/          # 获取用户 OpenID
 │   ├── checkContent/       # 内容安全检测（带输入校验）
-│   └── sendSubscribeMessage/ # 发送订阅消息（环境自适应）
+│   ├── sendSubscribeMessage/ # 发送订阅消息（环境自适应）
+│   ├── sendBatchNotice/    # 公告批量推送
+│   ├── notifyActivityUsers/ # 活动报名/取消通知
+│   ├── cleanLogs/          # 清理过期日志与订阅票据
+│   └── initDatabase/       # 一键初始化数据库（建集合 + 电话本数据）
 ├── scripts/                # 数据迁移脚本
 ├── DATABASE.md             # 数据库设计文档
 └── project.config.json     # 项目配置
@@ -98,8 +102,11 @@ lw/
 
 ### 2. 初始化云开发
 1. 在开发者工具中开通云开发
-2. 创建数据库集合（详见 [DATABASE.md](./DATABASE.md)）：users、posts、skills、notices、discussions、carpools、activities、timeline、phonebooks、subscriptions、notifications
-3. 部署三个云函数：getOpenId、checkContent、sendSubscribeMessage
+2. 创建数据库集合（详见 [DATABASE.md](./DATABASE.md)）：users、posts、skills、notices、discussions、carpools、activities、timeline、phonebooks、subscriptions、notifications、system_logs
+   - 也可以部署 `initDatabase` 云函数后，在管理后台「系统日志」页点「一键初始化」自动完成建集合 + 电话本数据写入
+3. 部署云函数：getOpenId、checkContent、sendSubscribeMessage、sendBatchNotice、notifyActivityUsers、cleanLogs、initDatabase
+
+**管理员说明**：users 集合中的首个注册用户会自动成为管理员（isAdmin=true），无需手动配置。
 
 ### 3. 配置
 - 在 `utils/config.js` 中配置订阅消息模板 ID
