@@ -44,7 +44,7 @@
     "swc": false,
     "disableSWC": true
   },
-  "appid": "wxe5255795fa333b60",
+  "appid": "wxc8c7a9343881e31a",
   "projectname": "quickstart-wx-cloud",
   "libVersion": "3.15.2",
   "cloudfunctionTemplateRoot": "cloudfunctionTemplate/",
