@@ -55,7 +55,8 @@ const postApi = {
 
       const [countRes, listRes] = await Promise.all([
         query.count(),
-        query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+        // 列表不拉回旧数据的内嵌评论字段（新数据已无此字段，此处为兼容兜底）
+        query.orderBy('createTime', 'desc').field({ comments: false }).skip(skip).limit(pageSize).get()
       ])
 
       listRes.data = listRes.data.map(post => ({
@@ -186,7 +187,7 @@ const postApi = {
       const query = db.collection('posts').where(condition)
       const [countRes, listRes] = await Promise.all([
         query.count(),
-        query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
+        query.orderBy('createTime', 'desc').field({ comments: false }).skip(skip).limit(pageSize).get()
       ])
 
       // 补充 tag 字段（兼容旧数据）
@@ -208,12 +209,29 @@ const postApi = {
     }
   },
 
-  // ===== 内嵌评论（posts 文档内 comments 数组） =====
+  // ===== 评论（独立 comments 集合，不再内嵌 posts 文档） =====
+  // 解决三个隐患：单文档 1MB 上限、列表查询流量膨胀、删评论读-改-写丢数据
 
-  // 获取帖子的评论列表
+  // 获取帖子的评论列表（分批并行拉取，突破客户端单次 20 条上限）
   getComments: async (postId) => {
-    const res = await db.collection('posts').doc(postId).field({ comments: true }).get()
-    return (res.data && res.data.comments) || []
+    const condition = { postId, status: _.neq('deleted') }
+    const countRes = await db.collection('comments').where(condition).count()
+    const total = countRes.total
+    if (total === 0) return []
+
+    const batchSize = 20 // 小程序端单次 get 硬上限
+    const tasks = []
+    for (let skip = 0; skip < total; skip += batchSize) {
+      tasks.push(
+        db.collection('comments').where(condition)
+          .orderBy('time', 'asc')
+          .skip(skip)
+          .limit(batchSize)
+          .get()
+      )
+    }
+    const results = await Promise.all(tasks)
+    return results.reduce((acc, res) => acc.concat(res.data), [])
   },
 
   // 添加评论
@@ -222,45 +240,43 @@ const postApi = {
       const app = getApp()
       const userInfo = app.globalData.userInfo || {}
       const now = Date.now()
-      const _id = now.toString() + '_' + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10)
 
       const newComment = {
-        _id,
+        postId,
         _openid: app.globalData.openid || '',
         nickName: userInfo.nickName || '邻居',
         avatar: userInfo.avatarUrl || '',
         content,
         parentId: options.parentId || null,
         replyToName: options.replyToName || '',
-        time: now
+        time: now,
+        status: 'active',
+        createTime: db.serverDate()
       }
 
+      const res = await db.collection('comments').add({ data: newComment })
+
+      // 帖子评论计数 +1（两步非原子，极端情况下容忍计数轻微漂移）
       await db.collection('posts').doc(postId).update({
-        data: {
-          comments: _.push([newComment]),
-          commentCount: _.inc(1),
-          updateTime: db.serverDate()
-        }
+        data: { commentCount: _.inc(1), updateTime: db.serverDate() }
       })
-      return newComment
+
+      return { ...newComment, _id: res._id }
     } catch (err) {
       console.error('[api.postApi.addComment]', err)
       throw err
     }
   },
 
-  // 删除评论
+  // 删除评论（软删除 + 计数 -1，均为原子操作，无读-改-写竞态）
   deleteComment: async (postId, commentId) => {
     try {
-      const post = await db.collection('posts').doc(postId).field({ comments: true }).get()
-      const comments = post.data.comments || []
-      const filtered = comments.filter(c => c._id !== commentId)
-      // 只有确实找到并删除了评论时，才更新数据库
-      if (filtered.length < comments.length) {
-        await db.collection('posts').doc(postId).update({
-          data: { comments: filtered, commentCount: _.inc(-1), updateTime: db.serverDate() }
-        })
-      }
+      await db.collection('comments').doc(commentId).update({
+        data: { status: 'deleted' }
+      })
+      await db.collection('posts').doc(postId).update({
+        data: { commentCount: _.inc(-1), updateTime: db.serverDate() }
+      })
     } catch (err) {
       console.error('[api.postApi.deleteComment]', err)
       throw err
@@ -269,12 +285,7 @@ const postApi = {
 }
 
 /**
- * 评论操作（已迁移到内嵌方案，此模块保留兼容）
- * @deprecated 请直接使用 postApi 的 getComments / addComment / deleteComment 方法
- */
-/**
- * 评论操作（内嵌方案，委托给 postApi）
- * @deprecated 请直接使用 api.post 的 getComments / addComment / deleteComment 方法
+ * 评论操作（独立 comments 集合，委托给 postApi）
  */
 const commentApi = {
   getList: async (postId) => {
@@ -874,8 +885,27 @@ const activityApi = {
     try {
       // 先检查是否已报名，避免重复
       const doc = await db.collection('activities').doc(activityId).get()
-      const joinedBy = doc.data.joinedBy || []
+      const activity = doc.data
+      const joinedBy = activity.joinedBy || []
       if (joinedBy.includes(openid)) return false
+
+      // 状态校验：已取消/已删除的活动不可报名
+      if (activity.status && activity.status !== 'active') {
+        throw new Error('活动已取消，无法报名')
+      }
+
+      // 时间校验：已过期的活动不可报名
+      const now = new Date()
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      if (activity.date && activity.date < todayStr) {
+        throw new Error('活动已结束，无法报名')
+      }
+
+      // 人数上限校验
+      if (activity.maxCount && (activity.joinCount || 0) >= activity.maxCount) {
+        throw new Error('活动名额已满')
+      }
+
       await db.collection('activities').doc(activityId).update({
         data: { joinedBy: _.addToSet(openid), joinCount: _.inc(1), updateTime: db.serverDate() }
       })
@@ -1034,6 +1064,27 @@ const timelineApi = {
   }
 }
 
+/**
+ * 管理操作（统一走 adminOperation 云函数，服务端鉴权）
+ * 前端 isAdmin 只用于控制入口显示，真正的权限判断在云函数里
+ */
+const adminApi = {
+  call: async (action, payload = {}) => {
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'adminOperation',
+        data: { action, payload }
+      })
+      const r = res.result || {}
+      if (!r.success) throw new Error(r.errMsg || '操作失败')
+      return r
+    } catch (err) {
+      console.error(`[api.adminApi.${action}]`, err)
+      throw err
+    }
+  }
+}
+
 module.exports = {
   post: postApi,
   comment: commentApi,
@@ -1044,5 +1095,6 @@ module.exports = {
   discuss: discussApi,
   carpool: carpoolApi,
   activity: activityApi,
-  timeline: timelineApi
+  timeline: timelineApi,
+  admin: adminApi
 }

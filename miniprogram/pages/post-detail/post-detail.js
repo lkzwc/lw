@@ -234,7 +234,14 @@ Page({
       util.showToast('请输入评论内容')
       return
     }
-    
+
+    // 内容安全检测
+    const contentSafe = await util.checkContentSecurity(content)
+    if (!contentSafe) {
+      util.showToast('评论包含敏感信息，请修改后重试')
+      return
+    }
+
     if (this.data.submitting) return
 
     this.setData({ submitting: true })

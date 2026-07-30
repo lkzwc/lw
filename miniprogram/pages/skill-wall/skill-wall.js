@@ -266,6 +266,15 @@ Page({
       return
     }
 
+    // 内容安全检测（标题 + 描述）
+    const contentSafe = await util.checkContentSecurity(
+      this.data.title.trim() + ' ' + (this.data.description || '').trim()
+    )
+    if (!contentSafe) {
+      util.showToast('内容包含敏感信息，请修改后重试')
+      return
+    }
+
     this.setData({ submitting: true })
     util.showLoading('发布中...')
 

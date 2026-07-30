@@ -195,7 +195,14 @@ Page({
       util.showToast('请输入昵称')
       return
     }
-    
+
+    // 昵称内容安全检测
+    const contentSafe = await util.checkContentSecurity(editForm.nickName.trim())
+    if (!contentSafe) {
+      util.showToast('昵称包含敏感信息，请修改后重试')
+      return
+    }
+
     wx.showLoading({ title: '保存中...' })
     
     try {

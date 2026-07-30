@@ -184,6 +184,13 @@ Page({
       const userPhase = app.globalData.userInfo?.phase
       const phase = config.phaseMap[userPhase] || 'phase1'
 
+      // 内容安全检测
+      const contentSafe = await util.checkContentSecurity(publishForm.desc.trim())
+      if (!contentSafe) {
+        util.showToast('内容包含敏感信息，请修改后重试')
+        return
+      }
+
       // 上传图片到云存储（自动压缩 + hash 去重）
       const uploadedImages = await image.uploadMultiple(publishForm.images, 'timeline/')
 

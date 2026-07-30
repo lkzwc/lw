@@ -139,7 +139,7 @@ Page({
       }
     } catch (err) {
       console.error('操作失败', err)
-      util.showToast('操作失败，请重试')
+      util.showToast(err.message || '操作失败，请重试')
     }
   },
 

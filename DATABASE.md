@@ -38,24 +38,23 @@
 }
 ```
 
-### 3. comments - 评论表
+### 3. comments - 评论表（独立集合，不内嵌 posts）
 ```json
 {
   "_id": "评论ID",
-  "_openid": "评论者OpenID",
   "postId": "帖子ID",
-  "userInfo": {
-    "nickName": "昵称",
-    "avatarUrl": "头像"
-  },
+  "_openid": "评论者OpenID",
+  "nickName": "昵称",
+  "avatar": "头像",
   "content": "评论内容",
   "parentId": "父评论ID（回复时）",
-  "isReply": false,
+  "replyToName": "被回复人昵称",
+  "time": "评论时间戳",
   "status": "active/deleted",
-  "likeCount": 0,
   "createTime": "创建时间"
 }
 ```
+> 帖子 commentCount 字段冗余计数，删评论为软删除 + 原子计数，无读-改-写竞态。
 
 ### 4. likes - 点赞表
 ```json

@@ -22,6 +22,7 @@ const _ = db.command
 const COLLECTIONS = [
   'users',
   'posts',
+  'comments',
   'skills',
   'notices',
   'discussions',
