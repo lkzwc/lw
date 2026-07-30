@@ -34,16 +34,16 @@ Page({
     this.setData({ loading: true })
 
     try {
-      // 分批拉取（单次最多 100 条）
+      // 分批拉取（小程序端单次 get 上限 20 条）
       const countRes = await db.collection('users').count()
       const total = countRes.total
       let allUsers = []
 
-      for (let skip = 0; skip < total; skip += 100) {
+      for (let skip = 0; skip < total; skip += 20) {
         const res = await db.collection('users')
           .orderBy('createTime', 'desc')
           .skip(skip)
-          .limit(100)
+          .limit(20)
           .get()
         allUsers = allUsers.concat(res.data)
       }

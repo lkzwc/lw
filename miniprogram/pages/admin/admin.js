@@ -41,12 +41,9 @@ Page({
         db.collection('activities').where({ status: _.neq('deleted') }).count()
       ])
 
-      // 评论总数：汇总所有帖子的 commentCount
-      const postsWithComments = await db.collection('posts')
-        .where({ status: _.neq('deleted') })
-        .field({ commentCount: true })
-        .get()
-      const totalComments = postsWithComments.data.reduce((sum, p) => sum + (p.commentCount || 0), 0)
+      // 评论总数：汇总所有帖子的 commentCount（分批拉取，突破客户端 20 条上限）
+      const allPosts = await api.post.getAll()
+      const totalComments = allPosts.reduce((sum, p) => sum + (p.commentCount || 0), 0)
 
       this.setData({
         totalPosts: postsRes.total || 0,

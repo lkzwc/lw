@@ -115,8 +115,13 @@ exports.main = async (event, context) => {
           }).catch(() => {}) // 静默失败，不影响推送统计
         } else {
           failed++
-          // 43101 = 用户未授权（最常见），不记录详情避免日志爆炸
-          if (info.errCode !== 43101) {
+          // 43101 = 用户未授权/已撤销授权：票据永久不可用，
+          // 标记失效，避免每次推送都重试同一批"死票"
+          if (info.errCode === 43101) {
+            db.collection('subscriptions').doc(info.ticketId).update({
+              data: { used: true, usedTime: db.serverDate(), usedFor: 'invalid_43101' }
+            }).catch(() => {})
+          } else {
             failedDetails.push({ openid: info.openid, errCode: info.errCode, errMsg: info.errMsg })
           }
         }

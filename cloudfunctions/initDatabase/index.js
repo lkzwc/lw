@@ -78,23 +78,33 @@ exports.main = async () => {
   const { OPENID } = cloud.getWXContext()
 
   try {
-    // 1. 创建全部集合
+    // 1. 权限校验（先于任何写操作）
+    //    users 集合已有用户时，仅管理员可执行初始化；
+    //    users 集合不存在或为空（全新环境）时放行，首个注册用户之后自动成为管理员
+    let userTotal = 0
+    try {
+      const userCountRes = await db.collection('users').count()
+      userTotal = userCountRes.total
+    } catch (e) {
+      // users 集合不存在 → 全新环境，放行
+      userTotal = 0
+    }
+
+    if (userTotal > 0) {
+      const adminRes = await db.collection('users')
+        .where({ _openid: OPENID, isAdmin: true })
+        .count()
+      if (adminRes.total === 0) {
+        return { success: false, errMsg: '仅管理员可执行数据库初始化' }
+      }
+    }
+
+    // 2. 创建全部集合
     const collections = {}
     for (const name of COLLECTIONS) {
       collections[name] = await ensureCollection(name)
     }
     const createdCount = Object.values(collections).filter(s => s === 'created').length
-
-    // 2. 权限校验：已有用户时仅管理员可执行初始化
-    const userCountRes = await db.collection('users').count()
-    if (userCountRes.total > 0) {
-      const adminRes = await db.collection('users')
-        .where({ _openid: OPENID, isAdmin: true })
-        .count()
-      if (adminRes.total === 0) {
-        return { success: false, errMsg: '仅管理员可执行数据库初始化', collections }
-      }
-    }
 
     // 3. 初始化电话本：只补充缺失的期号，不覆盖已有数据
     const phonebooks = { added: [], skipped: [] }

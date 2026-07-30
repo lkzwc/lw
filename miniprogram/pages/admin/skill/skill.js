@@ -3,6 +3,11 @@ const app = getApp()
 const api = require('../../../utils/api')
 const util = require('../../../utils/util')
 const sysLog = require('../../../utils/systemLog')
+const config = require('../../../utils/config')
+
+// 与用户端技能墙共用同一套分类体系（id 存储，name 展示）
+const SKILL_CATEGORIES = config.skillCategories
+const CATEGORY_NAME_MAP = SKILL_CATEGORIES.reduce((m, c) => { m[c.id] = c.name; return m }, {})
 
 Page({
   data: {
@@ -17,11 +22,12 @@ Page({
       { text: '首页', type: 'default', className: 'slide-btn-home' },
       { text: '删除', type: 'warn', className: 'slide-btn-delete' }
     ],
-    categories: ['家政服务', '维修服务', '教育培训', '美容美发', '其他'],
+    categories: SKILL_CATEGORIES.map(c => c.name),
     categoryIndex: 0,
     formData: {
       title: '',
       category: '',
+      categoryName: '',
       price: '',
       unit: '次',
       description: '',
@@ -47,11 +53,13 @@ Page({
     this.setData({ loading: true })
     
     try {
-      const { list, total } = await api.skill.getList({ page: 1, pageSize: 100 })
+      const list = await api.skill.getAll()
+      const total = list.length
       
       // 格式化数据
       const formattedList = list.map(item => ({
         ...item,
+        categoryName: CATEGORY_NAME_MAP[item.category] || item.category || '其他',
         createTimeStr: util.formatRelativeTime(item.createTime)
       }))
       
@@ -106,15 +114,21 @@ Page({
     const skill = this.data.skills.find(item => item._id === id)
     
     if (skill) {
-      const categoryIndex = this.data.categories.indexOf(skill.category)
-      
+      // 按 id 匹配；兼容存量中文名数据
+      let categoryIndex = SKILL_CATEGORIES.findIndex(c => c.id === skill.category)
+      if (categoryIndex < 0) {
+        categoryIndex = SKILL_CATEGORIES.findIndex(c => c.name === skill.category)
+      }
+      const matched = categoryIndex >= 0 ? SKILL_CATEGORIES[categoryIndex] : null
+
       this.setData({
         showDialog: true,
         editId: id,
         categoryIndex: categoryIndex >= 0 ? categoryIndex : 0,
         formData: {
           title: skill.title,
-          category: skill.category,
+          category: matched ? matched.id : (skill.category || ''),
+          categoryName: matched ? matched.name : (skill.category || ''),
           price: skill.price,
           unit: skill.unit || '次',
           description: skill.description || '',
@@ -203,7 +217,8 @@ Page({
     const index = e.detail.value
     this.setData({
       categoryIndex: index,
-      'formData.category': this.data.categories[index]
+      'formData.category': SKILL_CATEGORIES[index].id,
+      'formData.categoryName': SKILL_CATEGORIES[index].name
     })
   },
 

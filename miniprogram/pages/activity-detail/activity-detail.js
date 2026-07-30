@@ -84,36 +84,40 @@ Page({
 
   // 报名/取消报名
   onJoinTap: async function () {
-    if (!app.globalData.isLoggedIn) {
-      wx.showModal({
-        title: '提示',
-        content: '请先登录后再报名',
-        confirmText: '去登录',
-        success: (res) => {
-          if (res.confirm) {
-            wx.switchTab({ url: '/pages/mine/mine' })
-          }
-        }
-      })
-      return
-    }
-    
+    // 登录 + 封禁检查（requireLogin 内含封禁拦截）
+    if (!util.requireLogin('报名活动')) return
+
+    // 防连点：进行中直接忽略
+    if (this.data.joining) return
+
     const activity = this.data.activity
     const isJoined = activity.isJoined
     const openid = app.globalData.openid
-    
+
+    this.setData({ joining: true })
+
     try {
       if (isJoined) {
-        await api.activity.cancelJoin(activity._id, openid)
-        
+        const ok = await api.activity.cancelJoin(activity._id, openid)
+        if (!ok) {
+          util.showToast('您还没有报名')
+          this.setData({ 'activity.isJoined': false })
+          return
+        }
+
         this.setData({
           'activity.isJoined': false,
           'activity.joinCount': Math.max(0, (activity.joinCount || 0) - 1)
         })
         util.showToast('已取消报名')
       } else {
-        await api.activity.join(activity._id, openid)
-        
+        const ok = await api.activity.join(activity._id, openid)
+        if (!ok) {
+          util.showToast('您已报名过了')
+          this.setData({ 'activity.isJoined': true })
+          return
+        }
+
         this.setData({
           'activity.isJoined': true,
           'activity.joinCount': (activity.joinCount || 0) + 1
@@ -140,6 +144,8 @@ Page({
     } catch (err) {
       console.error('操作失败', err)
       util.showToast(err.message || '操作失败，请重试')
+    } finally {
+      this.setData({ joining: false })
     }
   },
 

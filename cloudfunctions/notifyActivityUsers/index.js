@@ -69,8 +69,15 @@ exports.main = async (event, context) => {
       return { success: true, total: 0, sent: 0, failed: 0, msg: '报名用户无可用订阅票据' }
     }
 
+    // 按用户去重：同一用户可能囤有多张票，一次通知只发一条
+    const seenOpenids = new Set()
+    const tickets = ticketRes.data.filter(t => {
+      if (seenOpenids.has(t._openid)) return false
+      seenOpenids.add(t._openid)
+      return true
+    })
+
     // 3. 并行推送（每批最多 20 条并发）
-    const tickets = ticketRes.data
     const CONCURRENT = 20
     let sent = 0
     let failed = 0
@@ -91,7 +98,7 @@ exports.main = async (event, context) => {
         )
       )
 
-      // 收集成功的票据 update，统一 await 避免云函数提前终止
+      // 收集票据状态更新，统一 await 避免云函数提前终止
       const markUsedPromises = []
       for (const result of results) {
         const info = result.status === 'fulfilled' ? result.value : { ok: false, errMsg: result.reason }
@@ -105,7 +112,14 @@ exports.main = async (event, context) => {
           )
         } else {
           failed++
-          // 43101 = 用户未授权（最常见），静默忽略
+          // 43101 = 用户未授权/已撤销：票据永久不可用，标记失效避免反复重试死票
+          if (info.errCode === 43101) {
+            markUsedPromises.push(
+              db.collection('subscriptions').doc(info.ticketId).update({
+                data: { used: true, usedTime: db.serverDate(), usedFor: 'invalid_43101' }
+              }).catch(() => {})
+            )
+          }
         }
       }
       await Promise.all(markUsedPromises)

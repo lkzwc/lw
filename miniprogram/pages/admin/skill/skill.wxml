@@ -63,7 +63,7 @@
             <view class="card-meta">
               <text class="card-user">{{item.userInfo.nickName || '邻居'}}</text>
               <view class="card-category-badge">
-                <text class="card-category-text">{{item.category}}</text>
+                <text class="card-category-text">{{item.categoryName}}</text>
               </view>
             </view>
             <view class="card-actions">
@@ -115,7 +115,7 @@
     <view class="form-section">
       <picker mode="selector" range="{{categories}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
         <view class="form-picker">
-          <text class="{{formData.category ? '' : 'placeholder'}}">{{formData.category || '请选择分类'}}</text>
+          <text class="{{formData.category ? '' : 'placeholder'}}">{{formData.categoryName || '请选择分类'}}</text>
           <text class="picker-arrow">›</text>
         </view>
       </picker>

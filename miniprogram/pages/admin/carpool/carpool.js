@@ -30,7 +30,8 @@ Page({
     this.setData({ loading: true })
 
     try {
-      const { list, total } = await api.carpool.getList({ page: 1, pageSize: 100 })
+      const list = await api.carpool.getAll()
+      const total = list.length
 
       const formattedList = list.map(item => ({
         ...item,

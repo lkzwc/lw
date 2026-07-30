@@ -49,8 +49,8 @@ Page({
       }
       const detail = {
         ...raw,
-        userName: raw.userName || '邻居',
-        avatar: raw.avatar || '',
+        userName: (raw.userInfo && raw.userInfo.nickName) || raw.userName || '邻居',
+        avatar: (raw.userInfo && raw.userInfo.avatarUrl) || raw.avatar || '',
         title: raw.title || typeMap[raw.type] || '时间线详情',
         desc: raw.desc || '',
         typeLabel: typeMap[raw.type] || '',

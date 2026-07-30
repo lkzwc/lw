@@ -376,14 +376,25 @@ Page({
     })
 
     try {
-      await api.discuss.doVote(this.data.id, openid, type)
+      const ok = await api.discuss.doVote(this.data.id, openid, type)
+      if (!ok) {
+        // 已投过票（或并发被原子条件拦截）→ 回滚乐观更新
+        this.setData({
+          'topic.myVote': false,
+          [`topic.${incField}`]: (this.data.topic[incField] || 1) - 1,
+          'topic.votedUsers': (this.data.topic.votedUsers || []).filter(u => u !== openid)
+        })
+        util.showToast('您已投过票')
+        return
+      }
       util.showToast(type === 'approve' ? '已投票赞成' : '已投票反对')
     } catch (err) {
       console.error('投票失败', err)
       // 回滚
       this.setData({
         'topic.myVote': false,
-        [`topic.${incField}`]: (this.data.topic[incField] || 1) - 1
+        [`topic.${incField}`]: (this.data.topic[incField] || 1) - 1,
+        'topic.votedUsers': (this.data.topic.votedUsers || []).filter(u => u !== openid)
       })
     }
   },

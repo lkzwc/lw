@@ -32,7 +32,8 @@ Page({
     this.setData({ loading: true })
     
     try {
-      const { list, total } = await api.post.getList({ page: 1, pageSize: 100 })
+      const list = await api.post.getAll()
+      const total = list.length
       
       // 格式化数据
       const formattedList = list.map(item => ({

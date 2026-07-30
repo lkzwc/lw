@@ -38,7 +38,7 @@ Page({
     this.setData({ loading: true })
     
     try {
-      const notices = await api.notice.getList(100, true)
+      const notices = await api.notice.getAll()
       
       const formattedNotices = notices.map(item => ({
         ...item,

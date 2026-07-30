@@ -33,6 +33,28 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+// 通用：分批并行拉取全部匹配记录
+// 小程序端单次 get 硬上限 20 条，管理后台/日历等场景需要全量数据时使用
+async function fetchAll(collection, condition, orderField = 'createTime', order = 'desc') {
+  const countRes = await db.collection(collection).where(condition).count()
+  const total = countRes.total
+  if (total === 0) return []
+
+  const batchSize = 20
+  const tasks = []
+  for (let skip = 0; skip < total; skip += batchSize) {
+    tasks.push(
+      db.collection(collection).where(condition)
+        .orderBy(orderField, order)
+        .skip(skip)
+        .limit(batchSize)
+        .get()
+    )
+  }
+  const results = await Promise.all(tasks)
+  return results.reduce((acc, res) => acc.concat(res.data), [])
+}
+
 /**
  * 帖子相关操作
  */
@@ -77,6 +99,17 @@ const postApi = {
       console.error('[api.postApi.getList]', err)
       throw err
     }
+  },
+
+  // 拉取全部帖子（管理后台用，分批并行突破客户端 20 条上限）
+  getAll: async () => {
+    const list = await fetchAll('posts', { status: _.neq('deleted') })
+    const mapped = list.map(post => ({
+      ...post,
+      tag: post.tag || (post.tags && post.tags[0]) || '',
+      likeCount: (post.likedBy || []).length
+    }))
+    return await enrichWithUserInfo(mapped)
   },
 
   // 获取帖子详情
@@ -344,6 +377,12 @@ const skillApi = {
     }
   },
 
+  // 拉取全部技能（管理后台用，分批并行突破客户端 20 条上限）
+  getAll: async () => {
+    const list = await fetchAll('skills', { status: _.neq('deleted') })
+    return await enrichWithUserInfo(list)
+  },
+
   // 获取技能详情
   getDetail: async (skillId) => {
     try {
@@ -586,6 +625,11 @@ const noticeApi = {
     }
   },
 
+  // 拉取全部公告（管理后台用，含草稿、不含已删除，分批并行突破 20 条上限）
+  getAll: async () => {
+    return await fetchAll('notices', { status: _.neq('deleted') })
+  },
+
   // 获取公告详情
   getDetail: async (noticeId) => {
     try {
@@ -696,15 +740,16 @@ const discussApi = {
 
   doVote: async (discussId, openid, type) => {
     try {
-      // 先检查是否已投票，防止重复投票
-      const doc = await db.collection('discussions').doc(discussId).get()
-      const votedUsers = doc.data.votedUsers || []
-      if (votedUsers.includes(openid)) return false
       const incField = type === 'approve' ? 'voteApprove' : 'voteReject'
-      await db.collection('discussions').doc(discussId).update({
-        data: { [incField]: _.inc(1), votedUsers: _.addToSet(openid), updateTime: db.serverDate() }
-      })
-      return true
+      // 原子条件更新：仅当 votedUsers 不含该用户时才写入
+      // 并发下两个请求只有一个能匹配到记录，杜绝重复计票
+      // （小程序端 where().update() 最多更新一条匹配记录，updated=0 表示已投过）
+      const res = await db.collection('discussions')
+        .where({ _id: discussId, votedUsers: _.nin([openid]) })
+        .update({
+          data: { [incField]: _.inc(1), votedUsers: _.addToSet(openid), updateTime: db.serverDate() }
+        })
+      return res.stats.updated > 0
     } catch (err) {
       console.error('[api.discussApi.doVote]', err)
       throw err
@@ -726,6 +771,12 @@ const carpoolApi = {
     ])
     res.data = await enrichWithUserInfo(res.data)
     return { list: res.data, total: countRes.total, hasMore: skip + res.data.length < countRes.total }
+  },
+
+  // 拉取全部拼车（管理后台用，分批并行突破客户端 20 条上限）
+  getAll: async () => {
+    const list = await fetchAll('carpools', { status: _.neq('deleted') })
+    return await enrichWithUserInfo(list)
   },
 
   create: async (data) => {

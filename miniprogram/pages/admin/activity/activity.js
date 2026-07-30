@@ -32,7 +32,8 @@ Page({
     this.setData({ loading: true })
 
     try {
-      const { list, total } = await api.activity.getList({ page: 1, pageSize: 100 })
+      const list = await api.activity.getAll()
+      const total = list.length
       const today = dayjs().format('YYYY-MM-DD')
 
       let ongoingCount = 0

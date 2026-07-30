@@ -207,9 +207,12 @@ Page({
     const today = this.data.today || dayjs().format('YYYY-MM-DD')
 
     return activities.map(item => {
-      // 根据活动日期自动判断状态
+      // 已取消优先：DB 里的取消状态不能被日期重算覆盖
       let status, statusLabel
-      if (item.date === today) {
+      if (item.status === 'cancelled') {
+        status = 'cancelled'
+        statusLabel = '已取消'
+      } else if (item.date === today) {
         status = 'ongoing'
         statusLabel = '进行中'
       } else if (item.date < today) {
