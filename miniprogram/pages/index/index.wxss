@@ -487,3 +487,29 @@ page {
   background: #F0F0F0;
   color: #999;
 }
+
+/* ========== 模块空状态引导 ========== */
+.section-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 0 48rpx;
+}
+
+.section-empty-icon {
+  font-size: 56rpx;
+  color: #C9CDD4;
+  margin-bottom: 16rpx;
+}
+
+.section-empty-text {
+  font-size: 28rpx;
+  color: #909399;
+}
+
+.section-empty-action {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: var(--color-primary);
+  font-weight: 500;
+}
