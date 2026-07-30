@@ -1,7 +1,7 @@
 // app.js
 App({
   globalData: {
-    env: "home-d1g4f2kcnf409bde5", // 云开发环境ID
+    env: "lw-d6gkpcta07da7835f", // 云开发环境ID
     userInfo: null,
     isLoggedIn: false,
     openid: null,
