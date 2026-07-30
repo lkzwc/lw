@@ -107,20 +107,9 @@ async function getSubscriptionStats() {
   }
 }
 
-// 操作类型 → 中文标签
-const ACTION_LABELS = {
-  create: '新增',
-  update: '编辑',
-  delete: '删除',
-  publish: '发布',
-  toggle: '切换',
-  login: '登录'
-}
-
 module.exports = {
   log,
   getList,
   getStats,
-  getSubscriptionStats,
-  ACTION_LABELS
+  getSubscriptionStats
 }

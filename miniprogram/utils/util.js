@@ -79,20 +79,6 @@ const debounce = (fn, delay = 500) => {
 }
 
 /**
- * 节流函数
- */
-const throttle = (fn, delay = 500) => {
-  let last = 0
-  return function (...args) {
-    const now = Date.now()
-    if (now - last > delay) {
-      last = now
-      fn.apply(this, args)
-    }
-  }
-}
-
-/**
  * 内容安全检测
  * @returns {boolean} true = 内容安全（或检测服务异常时放行），false = 确认含敏感信息
  */
@@ -137,56 +123,6 @@ const hideLoading = () => {
  */
 const showToast = (title, icon = 'none') => {
   wx.showToast({ title, icon, duration: 2000 })
-}
-
-/**
- * 显示确认对话框
- */
-const showConfirm = (title, content) => {
-  return new Promise((resolve) => {
-    wx.showModal({
-      title,
-      content,
-      success: (res) => {
-        resolve(res.confirm)
-      },
-      fail: () => {
-        resolve(false)
-      }
-    })
-  })
-}
-
-/**
- * 复制文本到剪贴板
- */
-const copyText = (text) => {
-  return new Promise((resolve, reject) => {
-    wx.setClipboardData({
-      data: text,
-      success: () => {
-        showToast('已复制')
-        resolve()
-      },
-      fail: (err) => {
-        reject(err)
-      }
-    })
-  })
-}
-
-/**
- * 拨打电话
- */
-const makePhoneCall = (phoneNumber) => {
-  wx.makePhoneCall({
-    phoneNumber,
-    fail: (err) => {
-      if (err.errMsg !== 'makePhoneCall:fail user cancel') {
-        showToast('拨打电话失败')
-      }
-    }
-  })
 }
 
 /**
@@ -269,15 +205,11 @@ module.exports = {
   formatRelativeTime,
   formatEndDate,
   debounce,
-  throttle,
   checkContentSecurity,
   checkBanned,
   requireLogin,
   showLoading,
   hideLoading,
   showToast,
-  showConfirm,
-  copyText,
-  makePhoneCall,
   previewImage
 }

@@ -266,21 +266,6 @@ const postApi = {
       console.error('[api.postApi.addComment]', err)
       throw err
     }
-  },
-
-  // 删除评论（软删除 + 计数 -1，均为原子操作，无读-改-写竞态）
-  deleteComment: async (postId, commentId) => {
-    try {
-      await db.collection('comments').doc(commentId).update({
-        data: { status: 'deleted' }
-      })
-      await db.collection('posts').doc(postId).update({
-        data: { commentCount: _.inc(-1), updateTime: db.serverDate() }
-      })
-    } catch (err) {
-      console.error('[api.postApi.deleteComment]', err)
-      throw err
-    }
   }
 }
 
@@ -296,18 +281,6 @@ const commentApi = {
     return await postApi.addComment(data.postId, data.content, {
       parentId: data.parentId || null,
       replyToName: data.replyToName || ''
-    })
-  },
-
-  delete: async (commentId, postId) => {
-    return await postApi.deleteComment(postId, commentId)
-  },
-
-  reply: async (data) => {
-    return await commentApi.create({
-      ...data,
-      parentId: data.parentId,
-      replyToName: data.replyToName
     })
   }
 }
@@ -506,35 +479,6 @@ const skillApi = {
  * 用户相关操作
  */
 const userApi = {
-  // 获取用户信息
-  getInfo: async (openid) => {
-    const res = await db.collection('users').where({
-      _openid: openid
-    }).get()
-    return res.data[0]
-  },
-
-  // 更新用户信息
-  update: async (data) => {
-    try {
-      const app = getApp()
-      const openid = app.globalData.openid
-      if (!openid) return
-      const userInfo = await userApi.getInfo(openid)
-      if (userInfo) {
-        await db.collection('users').doc(userInfo._id).update({
-          data: {
-            ...data,
-            updateTime: db.serverDate()
-          }
-        })
-      }
-    } catch (err) {
-      console.error('[api.userApi.update]', err)
-      throw err
-    }
-  },
-
   // 获取我的帖子
   getMyPosts: async (openid, page = 1, pageSize = 10) => {
     const skip = (page - 1) * pageSize
@@ -638,39 +582,6 @@ const noticeApi = {
     }
   },
 
-  // 创建公告（管理员）
-  create: async (data) => {
-    try {
-      const res = await db.collection('notices').add({
-        data: { status: 'active', ...data, createTime: db.serverDate(), updateTime: db.serverDate() }
-      })
-      return res._id
-    } catch (err) {
-      console.error('[api.noticeApi.create]', err)
-      throw err
-    }
-  },
-
-  // 更新公告
-  update: async (noticeId, data) => {
-    try {
-      await db.collection('notices').doc(noticeId).update({ data: { ...data, updateTime: db.serverDate() } })
-    } catch (err) {
-      console.error('[api.noticeApi.update]', err)
-      throw err
-    }
-  },
-
-  // 删除公告
-  delete: async (noticeId) => {
-    try {
-      await db.collection('notices').doc(noticeId).update({ data: { status: 'deleted', updateTime: db.serverDate() } })
-    } catch (err) {
-      console.error('[api.noticeApi.delete]', err)
-      throw err
-    }
-  },
-
   // 获取公告详情
   getDetail: async (noticeId) => {
     try {
@@ -747,15 +658,6 @@ const discussApi = {
       return res._id
     } catch (err) {
       console.error('[api.discussApi.create]', err)
-      throw err
-    }
-  },
-
-  delete: async (id) => {
-    try {
-      await db.collection('discussions').doc(id).update({ data: { status: 'deleted', updateTime: db.serverDate() } })
-    } catch (err) {
-      console.error('[api.discussApi.delete]', err)
       throw err
     }
   },
@@ -1045,20 +947,6 @@ const timelineApi = {
       return newComment
     } catch (err) {
       console.error('[api.timelineApi.addComment]', err)
-      throw err
-    }
-  },
-
-  // 更新状态（创建者或管理员）
-  updateStatus: async (timelineId, status) => {
-    try {
-      const validStatuses = ['pending', 'processing', 'resolved']
-      if (!validStatuses.includes(status)) throw new Error('无效状态')
-      await db.collection('timeline').doc(timelineId).update({
-        data: { status, updateTime: db.serverDate() }
-      })
-    } catch (err) {
-      console.error('[api.timelineApi.updateStatus]', err)
       throw err
     }
   }
