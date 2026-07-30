@@ -60,7 +60,7 @@ Page({
       success: async (res) => {
         if (res.confirm) {
           try {
-            await api.carpool.delete(id)
+            await api.admin.call('deleteCarpool', { carpoolId: id })
             util.showToast('删除成功')
             sysLog.log({ action: 'delete', target: 'carpools', summary: '删除拼车信息' })
 

@@ -4,7 +4,6 @@ const api = require('../../../utils/api')
 const util = require('../../../utils/util')
 const sysLog = require('../../../utils/systemLog')
 const dayjs = require('dayjs')
-const db = wx.cloud.database()
 
 Page({
   data: {
@@ -101,12 +100,7 @@ Page({
         if (res.confirm) {
           wx.showLoading({ title: '删除中...' })
           try {
-            await db.collection('activities').doc(id).update({
-              data: {
-                status: 'deleted',
-                updateTime: db.serverDate()
-              }
-            })
+            await api.admin.call('deleteActivity', { activityId: id })
             wx.hideLoading()
             util.showToast('删除成功')
             sysLog.log({ action: 'delete', target: 'activities', summary: '删除活动' })

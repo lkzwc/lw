@@ -1,0 +1,9 @@
+{
+  "name": "adminOperation",
+  "version": "1.0.0",
+  "description": "统一的管理操作入口：删帖/删技能/删拼车/删活动/封禁用户/公告管理/时间线状态，全部服务端鉴权",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

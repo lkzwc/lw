@@ -188,7 +188,7 @@ Page({
 
         try {
           wx.showLoading({ title: '更新中...' })
-          await api.timeline.updateStatus(this.data.id, newStatus)
+          await api.admin.call('updateTimelineStatus', { timelineId: this.data.id, status: newStatus })
           wx.hideLoading()
 
           const statusMap = { pending: '待处理', processing: '处理中', resolved: '已解决' }

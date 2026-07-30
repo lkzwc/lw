@@ -1,5 +1,6 @@
 // pages/admin/user/user.js
 const app = getApp()
+const api = require('../../../utils/api')
 const util = require('../../../utils/util')
 const sysLog = require('../../../utils/systemLog')
 const db = wx.cloud.database()
@@ -119,12 +120,7 @@ Page({
       success: async (res) => {
         if (res.confirm) {
           try {
-            await db.collection('users').doc(id).update({
-              data: {
-                isBanned: newBanned,
-                updateTime: db.serverDate()
-              }
-            })
+            await api.admin.call('banUser', { userId: id, isBanned: newBanned })
 
             // 更新本地数据
             const users = this.data.users.map(u =>

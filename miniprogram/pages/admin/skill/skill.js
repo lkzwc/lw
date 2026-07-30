@@ -78,8 +78,8 @@ Page({
     if (skill) {
       try {
         const newShowHome = !skill.showHome
-        await api.skill.update(id, { showHome: newShowHome })
-        
+        await api.admin.call('updateSkill', { skillId: id, data: { showHome: newShowHome } })
+
         // 更新本地数据
         const skills = this.data.skills.map(item => {
           if (item._id === id) {
@@ -146,7 +146,7 @@ Page({
 
     const newShowHome = !skill.showHome
     try {
-      await api.skill.update(id, { showHome: newShowHome })
+      await api.admin.call('updateSkill', { skillId: id, data: { showHome: newShowHome } })
       const skills = this.data.skills.map((item, i) => {
         if (i === index) return { ...item, showHome: newShowHome }
         return item
@@ -171,7 +171,7 @@ Page({
         if (res.confirm) {
           wx.showLoading({ title: '删除中...' })
           try {
-            await api.skill.delete(id)
+            await api.admin.call('deleteSkill', { skillId: id })
             wx.hideLoading()
             util.showToast('删除成功')
             sysLog.log({ action: 'delete', target: 'skills', summary: '删除技能「' + (this.data.skills.find(s => s._id === id) || {}).title + '」' })
@@ -264,8 +264,8 @@ Page({
         showHome
       }
       
-      await api.skill.update(this.data.editId, data)
-      
+      await api.admin.call('updateSkill', { skillId: this.data.editId, data })
+
       util.hideLoading()
       util.showToast('保存成功')
       sysLog.log({ action: 'update', target: 'skills', summary: '编辑技能「' + title.trim() + '」' })

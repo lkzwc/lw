@@ -99,7 +99,7 @@ Page({
         if (res.confirm) {
           wx.showLoading({ title: '删除中...' })
           try {
-            await api.notice.delete(id)
+            await api.admin.call('deleteNotice', { noticeId: id })
             wx.hideLoading()
             util.showToast('删除成功')
             sysLog.log({ action: 'delete', target: 'notices', summary: '删除公告「' + (this.data.notices.find(n => n._id === id) || {}).title + '」' })
@@ -168,11 +168,12 @@ Page({
       const shouldPush = status === 'active' && !wasActive
 
       let noticeId = this.data.editId
-      
+
       if (this.data.editId) {
-        await api.notice.update(this.data.editId, data)
+        await api.admin.call('updateNotice', { noticeId: this.data.editId, data })
       } else {
-        noticeId = await api.notice.create(data)
+        const r = await api.admin.call('createNotice', data)
+        noticeId = r.noticeId
       }
       
       // 公告首次发布 → 异步调用云函数批量推送订阅消息

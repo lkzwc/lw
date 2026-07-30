@@ -75,7 +75,7 @@ Page({
       success: async (res) => {
         if (res.confirm) {
           try {
-            await api.post.delete(id)
+            await api.admin.call('deletePost', { postId: id })
             util.showToast('删除成功')
             sysLog.log({ action: 'delete', target: 'posts', summary: '删除帖子' })
 
