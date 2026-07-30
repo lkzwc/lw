@@ -179,6 +179,9 @@ Page({
 
   // ===== 发送消息 =====
   onSend: async function () {
+    // 登录 + 封禁检查
+    if (!util.requireLogin('发表看法')) return
+
     // 过期检查
     if (this.data.discussionExpired) {
       util.showToast('该议题已过期，无法发表看法')

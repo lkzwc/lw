@@ -53,12 +53,10 @@ Page({
     this.setData({ loading: true })
 
     try {
-      const res = await api.timeline.getList(1, 100)
-      const list = res.list || []
+      // 期号条件下推到数据库 + 分批拉全量（避免"先截断 20 条再过滤"漏数据）
+      const list = await api.timeline.getAll(this.data.currentPhase)
 
-      const timelines = list.filter(item => item.phase === this.data.currentPhase)
-
-      this.setData({ timelines: this.formatTimelines(timelines) })
+      this.setData({ timelines: this.formatTimelines(list) })
     } catch (err) {
       console.error('加载时间线失败', err)
     } finally {

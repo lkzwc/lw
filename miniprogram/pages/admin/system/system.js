@@ -151,7 +151,8 @@ Page({
   // 加载更多
   onLoadMore: function () {
     if (!this.data.hasMore || this.data.loading) return
-    this.setData({ page: this.data.page + 1, loading: true })
+    // 只翻页，loading 由 loadLogs 自己管理（否则会触发其守卫直接 return 卡死）
+    this.setData({ page: this.data.page + 1 })
     this.loadLogs()
   },
 

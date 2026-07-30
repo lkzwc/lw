@@ -64,10 +64,9 @@ Page({
     const weekTitle = this.formatWeekTitle(weekDays)
     this.setData({ weekStartDate: startDate, weekTitle, weekDays })
 
-    // 一次查询，同时用于标记和列表
+    // 一次查询，同时用于标记和列表（分批拉全量，突破客户端单次 20 条上限）
     try {
-      const res = await api.activity.getList({ page: 1, pageSize: 100 })
-      this._activityCache = res.list || []
+      this._activityCache = await api.activity.getAll()
     } catch (err) {
       console.error('加载活动失败', err)
       this._activityCache = []
@@ -194,8 +193,7 @@ Page({
     }
     // fallback for direct calls without cache
     try {
-      const res = await api.activity.getList({ page: 1, pageSize: 100 })
-      this._activityCache = res.list || []
+      this._activityCache = await api.activity.getAll()
       this.applyActivityList()
     } catch (err) {
       console.error('加载活动失败', err)

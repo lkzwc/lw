@@ -61,7 +61,9 @@ const postApi = {
 
       listRes.data = listRes.data.map(post => ({
         ...post,
-        tag: post.tag || (post.tags && post.tags[0]) || ''
+        tag: post.tag || (post.tags && post.tags[0]) || '',
+        // 点赞数以 likedBy 数组实时长度为准（likeCount 字段是发帖快照，不维护）
+        likeCount: (post.likedBy || []).length
       }))
 
       listRes.data = await enrichWithUserInfo(listRes.data)
@@ -193,7 +195,9 @@ const postApi = {
       // 补充 tag 字段（兼容旧数据）
       listRes.data = listRes.data.map(post => ({
         ...post,
-        tag: post.tag || (post.tags && post.tags[0]) || ''
+        tag: post.tag || (post.tags && post.tags[0]) || '',
+        // 点赞数以 likedBy 数组实时长度为准（likeCount 字段是发帖快照，不维护）
+        likeCount: (post.likedBy || []).length
       }))
 
       listRes.data = await enrichWithUserInfo(listRes.data)
@@ -766,6 +770,28 @@ const activityApi = {
     return { list: res.data, total: countRes.total, hasMore: skip + res.data.length < countRes.total }
   },
 
+  // 拉取全部活动（分批并行，突破客户端单次 20 条上限；日历打点用）
+  getAll: async () => {
+    const condition = { status: _.neq('deleted') }
+    const countRes = await db.collection('activities').where(condition).count()
+    const total = countRes.total
+    if (total === 0) return []
+
+    const batchSize = 20 // 小程序端单次 get 硬上限
+    const tasks = []
+    for (let skip = 0; skip < total; skip += batchSize) {
+      tasks.push(
+        db.collection('activities').where(condition)
+          .orderBy('date', 'desc')
+          .skip(skip)
+          .limit(batchSize)
+          .get()
+      )
+    }
+    const results = await Promise.all(tasks)
+    return results.reduce((acc, res) => acc.concat(res.data), [])
+  },
+
   getDetail: async (id) => {
     const res = await db.collection('activities').doc(id).get()
     return res.data
@@ -881,14 +907,39 @@ const activityApi = {
  * 时间线（timeline）
  */
 const timelineApi = {
-  getList: async (page = 1, pageSize = 10) => {
+  getList: async (page = 1, pageSize = 10, phase) => {
     const skip = (page - 1) * pageSize
-    const query = db.collection('timeline').where({ status: _.neq('deleted') })
+    const condition = { status: _.neq('deleted') }
+    if (phase) condition.phase = phase
+    const query = db.collection('timeline').where(condition)
     const [countRes, res] = await Promise.all([
       query.count(),
       query.orderBy('createTime', 'desc').skip(skip).limit(pageSize).get()
     ])
     return { list: res.data, total: countRes.total, hasMore: skip + res.data.length < countRes.total }
+  },
+
+  // 按期号拉取全部（分批并行，突破客户端单次 20 条上限）
+  getAll: async (phase) => {
+    const condition = { status: _.neq('deleted') }
+    if (phase) condition.phase = phase
+    const countRes = await db.collection('timeline').where(condition).count()
+    const total = countRes.total
+    if (total === 0) return []
+
+    const batchSize = 20 // 小程序端单次 get 硬上限
+    const tasks = []
+    for (let skip = 0; skip < total; skip += batchSize) {
+      tasks.push(
+        db.collection('timeline').where(condition)
+          .orderBy('createTime', 'desc')
+          .skip(skip)
+          .limit(batchSize)
+          .get()
+      )
+    }
+    const results = await Promise.all(tasks)
+    return results.reduce((acc, res) => acc.concat(res.data), [])
   },
 
   getDetail: async (id) => {

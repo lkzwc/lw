@@ -216,7 +216,7 @@ Page({
 
   onEditSubmit: async function () {
     if (this.data.editSubmitting) return
-    const { editTitle, editCategory, editPhone } = this.data
+    const { editTitle, editCategory, editPhone, editDescription, editPrice } = this.data
     if (!editTitle.trim()) { util.showToast('请输入标题'); return }
     if (!editCategory) { util.showToast('请选择分类'); return }
     if (editPhone.length !== 11) { util.showToast('请输入11位手机号'); return }

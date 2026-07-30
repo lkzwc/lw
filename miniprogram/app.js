@@ -35,6 +35,8 @@ App({
       this.globalData.isLoggedIn = true;
       this.globalData.isBanned = !!wx.getStorageSync('isBanned');
       this.checkAdminStatus(openid);
+      // 异步回源封禁/管理员状态（本地缓存可能是旧值）
+      this.refreshUserStatus(openid);
       return;
     }
 
@@ -74,6 +76,32 @@ App({
       }
     } catch (err) {
       console.warn('云端恢复登录失败', err);
+    }
+  },
+
+  // 异步回源用户状态：封禁/管理员标记以云端为准（双向同步）
+  // 解决"封禁/解封/撤销管理员后，本地缓存命中导致状态永远不更新"的问题
+  refreshUserStatus: async function (openid) {
+    try {
+      const db = wx.cloud.database();
+      const res = await db.collection('users')
+        .where({ _openid: openid })
+        .field({ isBanned: true, isAdmin: true })
+        .get();
+      if (res.data.length === 0) return;
+
+      const u = res.data[0];
+      this.globalData.isBanned = !!u.isBanned;
+      wx.setStorageSync('isBanned', !!u.isBanned);
+
+      this.globalData.isAdmin = !!u.isAdmin;
+      if (u.isAdmin) {
+        wx.setStorageSync('isAdmin', true);
+      } else {
+        wx.removeStorageSync('isAdmin');
+      }
+    } catch (err) {
+      console.warn('刷新用户状态失败', err);
     }
   },
 

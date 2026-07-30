@@ -73,14 +73,23 @@ exports.main = async (event, context) => {
       return { success: true, total: 0, sent: 0, failed: 0, msg: '无订阅用户，跳过推送' }
     }
 
+    // 按用户去重：同一用户对同一模板可能囤有多张票，
+    // 每条公告只给每个用户发一条（取一张票），避免重复打扰
+    const seenOpenids = new Set()
+    const tickets = allTickets.filter(t => {
+      if (seenOpenids.has(t._openid)) return false
+      seenOpenids.add(t._openid)
+      return true
+    })
+
     // 2. 并行推送（每批最多 20 条并发，避免触发云函数并发限制）
     const CONCURRENT = 20
     let sent = 0
     let failed = 0
     const failedDetails = []
 
-    for (let i = 0; i < allTickets.length; i += CONCURRENT) {
-      const batch = allTickets.slice(i, i + CONCURRENT)
+    for (let i = 0; i < tickets.length; i += CONCURRENT) {
+      const batch = tickets.slice(i, i + CONCURRENT)
 
       const results = await Promise.allSettled(
         batch.map(ticket =>
