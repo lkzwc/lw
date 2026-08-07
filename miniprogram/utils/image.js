@@ -100,37 +100,67 @@ async function upload(tempFilePath, dir) {
 }
 
 /**
+ * 上传单张图片（带自动重试）
+ * @param {string} tempFilePath - 本地临时文件路径
+ * @param {string} dir - 云存储目录
+ * @param {number} maxRetries - 最大重试次数（不含首次）
+ * @returns {Promise<string|null>} 成功返回 fileID，失败返回 null
+ */
+async function uploadWithRetry(tempFilePath, dir, maxRetries = 2) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await upload(tempFilePath, dir)
+    } catch (err) {
+      console.warn(`[image] 第 ${attempt + 1} 次上传失败`, err)
+      if (attempt < maxRetries) {
+        await new Promise(r => setTimeout(r, 500 * (attempt + 1)))
+      }
+    }
+  }
+  return null
+}
+
+/**
  * 批量上传图片（分批并发，最多 3 张同时上传）
+ * 每张图自动重试，最终只返回成功上传的 fileID，不使用本地路径兜底
  * @param {string[]} filePaths - 本地临时文件路径数组
  * @param {string} dir - 云存储目录
- * @returns {Promise<string[]>} fileID 数组
+ * @returns {Promise<{fileIDs: string[], failedPaths: string[]}>} 成功的 fileID 数组 + 失败的本地路径数组
  */
 async function uploadMultiple(filePaths, dir) {
-  const CONCURRENCY = 3
-  const results = new Array(filePaths.length)
+  if (!filePaths || filePaths.length === 0) {
+    return { fileIDs: [], failedPaths: [] }
+  }
 
-  // 分批并发上传
+  const CONCURRENCY = 3
+  const fileIDs = []
+  const failedPaths = []
+
   for (let i = 0; i < filePaths.length; i += CONCURRENCY) {
     const batch = filePaths.slice(i, i + CONCURRENCY)
-    const batchResults = await Promise.allSettled(
-      batch.map((fp, idx) => upload(fp, dir))
+    const batchResults = await Promise.all(
+      batch.map(fp => uploadWithRetry(fp, dir))
     )
-    batchResults.forEach((r, idx) => {
-      const globalIdx = i + idx
-      if (r.status === 'fulfilled') {
-        results[globalIdx] = r.value
+    batchResults.forEach((fid, idx) => {
+      if (fid) {
+        fileIDs.push(fid)
       } else {
-        console.error(`[image] 第 ${globalIdx + 1} 张图片上传失败，使用原路径兜底`)
-        results[globalIdx] = filePaths[globalIdx]
+        failedPaths.push(batch[idx])
       }
     })
   }
-  return results
+
+  if (failedPaths.length > 0) {
+    console.warn(`[image] ${failedPaths.length}/${filePaths.length} 张图片上传失败（已重试）`)
+  }
+
+  return { fileIDs, failedPaths }
 }
 
 module.exports = {
   compress,
   fileHash,
   upload,
+  uploadWithRetry,
   uploadMultiple
 }

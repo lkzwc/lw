@@ -39,6 +39,8 @@ Page({
     searchPosts: [],
     searchPage: 1,
     searchHasMore: true,
+    // 标签筛选（从帖子详情页点标签跳入）
+    activeTag: '',
     // 计算属性（供 WXML 使用，WXML 不支持三元表达式的 .length 访问）
     currentListEmpty: true,
     currentHasMore: true,
@@ -73,8 +75,21 @@ Page({
         selected: 1
       })
     }
-    // 30 秒内不重复刷新
-    if (this.data.posts.length > 0 && (!this._lastLoadTime || Date.now() - this._lastLoadTime > 30000)) {
+    // 帖子详情页点标签跳入 → 按标签筛选
+    const pendingTag = app.globalData.communityTagFilter
+    if (pendingTag) {
+      app.globalData.communityTagFilter = null
+      this.setData(this._updateComputed({
+        activeTag: pendingTag,
+        keyword: '',
+        searchMode: false,
+        searchPosts: [],
+        searchPage: 1,
+        searchHasMore: true
+      }))
+      this.loadPosts()
+    } else if (this.data.posts.length > 0 && (!this._lastLoadTime || Date.now() - this._lastLoadTime > 30000)) {
+      // 30 秒内不重复刷新
       this.loadPosts()
     }
     // 更新用户头像
@@ -111,7 +126,8 @@ Page({
     try {
       const { list, hasMore } = await api.post.getList({
         page: 1,
-        pageSize: PAGE_SIZE
+        pageSize: PAGE_SIZE,
+        tag: this.data.activeTag || undefined
       })
 
       const posts = this.formatPosts(list)
@@ -124,11 +140,16 @@ Page({
       this._lastLoadTime = Date.now()
     } catch (err) {
       console.error('加载帖子失败', err)
-      this.setData(this._updateComputed({
-        posts: [],
-        hasMore: false,
-        page: 1
-      }))
+      // 保留已有列表，避免网络抖动把已加载内容清空成"假空态"
+      if (this.data.posts.length === 0) {
+        this.setData(this._updateComputed({
+          posts: [],
+          hasMore: false,
+          page: 1
+        }))
+      } else {
+        util.showToast('刷新失败，请稍后重试')
+      }
     } finally {
       this.setData({ loading: false })
     }
@@ -142,7 +163,8 @@ Page({
       const nextPage = this.data.page + 1
       const { list, hasMore } = await api.post.getList({
         page: nextPage,
-        pageSize: PAGE_SIZE
+        pageSize: PAGE_SIZE,
+        tag: this.data.activeTag || undefined
       })
 
       const posts = this.formatPosts(list)
@@ -211,10 +233,13 @@ Page({
   // 执行搜索
   doSearch: async function (keyword) {
     if (!keyword) return
-    this.setData({ searchMode: true, loading: true })
+    // 搜索与标签筛选互斥，搜索优先
+    this.setData({ searchMode: true, loading: true, activeTag: '' })
 
     try {
       const { list, hasMore } = await api.post.search(keyword, 1)
+      // 竞态保护：响应回来时关键词已变更（如被清空），丢弃过期结果
+      if (this.data.keyword !== keyword) return
       const posts = this.formatPosts(list)
 
       this.setData(this._updateComputed({
@@ -227,6 +252,12 @@ Page({
       console.error('搜索失败', err)
       this.setData({ loading: false })
     }
+  },
+
+  // 清除标签筛选
+  onClearTagFilter: function () {
+    this.setData({ activeTag: '' })
+    this.loadPosts()
   },
 
   // 搜索加载更多
@@ -393,7 +424,10 @@ Page({
     }
     const listKey = this.data.searchMode ? 'searchPosts' : 'posts'
     const postIndex = this.data[listKey].findIndex(p => p._id === postId)
-    const newCount = (this.data.currentPost.commentCount || 0) + 1
+    // 用闭包保存旧计数，失败回滚时不受后续操作影响
+    const prevCount = this.data.currentPost.commentCount || 0
+    const prevListCount = postIndex !== -1 ? (this.data[listKey][postIndex].commentCount || 0) : 0
+    const newCount = prevCount + 1
 
     const updates = {
       currentComments: [...this.data.currentComments, newComment],
@@ -412,21 +446,28 @@ Page({
         commentData.parentId = replyTo._id
         commentData.replyToName = replyTo.nickName
       }
-      await api.comment.create(commentData)
+      const created = await api.comment.create(commentData)
+
+      // 用服务端返回的真实 _id 替换乐观条目，避免对其回复时写入无效 parentId
+      this.setData({
+        currentComments: this.data.currentComments.map(c =>
+          c._id === newComment._id ? { ...newComment, _id: created._id, _openid: created._openid } : c
+        )
+      })
       util.showToast('评论成功')
 
       // 囤票：评论者为自己囤一张票，别人回复时才能收到通知
       subscribe.requestSubscribe()
     } catch (err) {
       console.error('评论失败', err)
-      // 回滚
+      // 回滚（恢复闭包保存的旧计数）
       this.setData({
-        'currentPost.commentCount': (this.data.currentPost.commentCount || 1) - 1,
+        'currentPost.commentCount': prevCount,
         currentComments: this.data.currentComments.filter(c => c._id !== newComment._id)
       })
       if (postIndex !== -1) {
         this.setData({
-          [`${listKey}[${postIndex}].commentCount`]: (this.data[listKey][postIndex].commentCount || 1) - 1
+          [`${listKey}[${postIndex}].commentCount`]: prevListCount
         })
       }
       util.showToast('评论失败，请重试')
@@ -558,7 +599,30 @@ Page({
       }
 
       // 上传图片到云存储
-      const uploadedImages = await image.uploadMultiple(images, 'posts/')
+      const { fileIDs: uploadedImages, failedPaths } = await image.uploadMultiple(images, 'posts/')
+
+      // 有图片上传失败时，提示用户选择重试或跳过
+      if (failedPaths.length > 0) {
+        wx.hideLoading()
+        const { confirm } = await wx.showModal({
+          title: '图片上传失败',
+          content: `${failedPaths.length}张图片上传失败，是否重试？`,
+          confirmText: '重试',
+          cancelText: '跳过'
+        })
+        if (confirm) {
+          wx.showLoading({ title: '重新上传...' })
+          const retryResult = await image.uploadMultiple(failedPaths, 'posts/')
+          uploadedImages.push(...retryResult.fileIDs)
+          wx.hideLoading()
+          if (retryResult.failedPaths.length > 0) {
+            util.showToast(`${retryResult.failedPaths.length}张图片仍上传失败，已跳过`)
+          }
+        } else {
+          util.showToast(`${failedPaths.length}张图片已跳过`)
+          wx.showLoading({ title: '发布中...' })
+        }
+      }
 
       // 从内容中自动提取 # 标签（最多3个）
       const detectedTags = this.extractHashTags(trimmed)

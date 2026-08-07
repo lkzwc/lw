@@ -132,11 +132,6 @@ Page({
           activityTitle: activity.title,
           joinerName: userInfo.nickName || '邻居'
         })
-        systemLog.log({
-          action: 'publish',
-          target: 'activities',
-          summary: `报名活动「${activity.title}」，已通知发起人`
-        })
 
         // 囤票：报名成功后请求所有模板订阅授权
         subscribe.requestSubscribe()
@@ -238,6 +233,15 @@ Page({
     const { title, date } = this.data.editForm
     if (!title.trim()) { util.showToast('请输入活动标题'); return }
     if (!date) { util.showToast('请选择活动日期'); return }
+
+    // 内容安全检测（与发布时保持一致）
+    const contentSafe = await util.checkContentSecurity(
+      title.trim() + ' ' + (this.data.editForm.desc || '').trim() + ' ' + (this.data.editForm.location || '').trim()
+    )
+    if (!contentSafe) {
+      util.showToast('内容包含敏感信息，请修改后重试')
+      return
+    }
 
     this.setData({ submitting: true })
     util.showLoading('保存中...')

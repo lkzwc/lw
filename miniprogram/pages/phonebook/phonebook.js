@@ -24,7 +24,8 @@ Page({
     try {
       // 从数据库获取所有电话本记录，每条记录就是一个 TAB
       const list = await api.phonebook.getList()
-      const phases = list.map(item => item.phase).filter(Boolean)
+      // 去重：同一期号可能有多条记录，避免重复 TAB
+      const phases = [...new Set(list.map(item => item.phase).filter(Boolean))]
       const phonebookMap = {}
 
       list.forEach(item => {

@@ -301,6 +301,10 @@ Page({
 
     // 把 "明天 20:00" 转成时间戳
     const deadlineTs = this.parseDeadline(deadline)
+    if (deadlineTs <= Date.now()) {
+      util.showToast('截止时间已过，请重新选择')
+      return
+    }
 
     try {
       await api.discuss.createVote(this.data.id, {
@@ -443,7 +447,20 @@ Page({
     if (this._countdownTimer) return
 
     const tick = () => {
-      const vote = this.data.topic && this.data.topic.vote
+      const topic = this.data.topic
+      if (!topic) {
+        this.stopCountdown()
+        return
+      }
+      // 议题本身到期（如页面停留期间跨过 endDate），同步过期状态
+      if (!this.data.discussionExpired && topic.endDate && topic.endDate > 0 && Date.now() >= topic.endDate) {
+        this.setData({
+          discussionExpired: true,
+          'topic.status': 'expired',
+          'topic.statusText': '已过期'
+        })
+      }
+      const vote = topic.vote
       if (!vote || !vote.deadlineTs) {
         this.stopCountdown()
         return

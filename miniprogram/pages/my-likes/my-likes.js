@@ -98,9 +98,8 @@ Page({
             await api.post.like(id, app.globalData.openid)
             util.showToast('已取消点赞')
 
-            // 从列表中移除
-            const posts = this.data.posts.filter(item => item._id !== id)
-            this.setData({ posts })
+            // 重新从第 1 页加载，避免本地移除后 skip 分页漂移导致漏数据
+            this.loadLikes()
           } catch (err) {
             console.error('取消点赞失败', err)
             util.showToast('操作失败')
@@ -126,8 +125,8 @@ Page({
             await api.post.like(id, app.globalData.openid)
             util.showToast('已取消点赞')
 
-            const posts = this.data.posts.filter(item => item._id !== id)
-            this.setData({ posts })
+            // 重新从第 1 页加载，避免本地移除后 skip 分页漂移导致漏数据
+            this.loadLikes()
           } catch (err) {
             console.error('取消点赞失败', err)
             util.showToast('操作失败')

@@ -570,7 +570,7 @@ const userApi = {
       .limit(pageSize)
       .get()
 
-    return res.data
+    return await enrichWithUserInfo(res.data)
   },
 
   // 获取我的拼车

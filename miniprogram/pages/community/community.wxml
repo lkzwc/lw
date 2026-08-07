@@ -54,6 +54,14 @@
       <text>搜索 "{{keyword}}" 结果 {{searchPosts.length}} 条</text>
     </view>
 
+    <!-- 标签筛选提示 -->
+    <view class="search-result-hint" wx:if="{{!searchMode && activeTag}}">
+      <text>话题 #{{activeTag}} 的帖子</text>
+      <view class="search-clear" catchtap="onClearTagFilter">
+        <text class="iconfont icon-guanbi"></text>
+      </view>
+    </view>
+
     <!-- 帖子列表 -->
     <view class="posts-list">
       <view class="post-card" wx:for="{{searchMode ? searchPosts : posts}}" wx:key="_id" bindtap="onPostTap" data-id="{{item._id}}" data-index="{{index}}" data-search="{{searchMode}}">
@@ -121,12 +129,12 @@
     </view>
 
     <!-- 加载更多 -->
-    <view class="load-more" wx:if="{{posts.length > 0 && currentHasMore}}">
+    <view class="load-more" wx:if="{{!currentListEmpty && currentHasMore}}">
       <text>{{loadingMore ? '加载中...' : '上拉加载更多'}}</text>
     </view>
 
     <!-- 没有更多 -->
-    <view class="no-more" wx:if="{{posts.length > 0 && !currentHasMore}}">
+    <view class="no-more" wx:if="{{!currentListEmpty && !currentHasMore}}">
       <text>没有更多了</text>
     </view>
 

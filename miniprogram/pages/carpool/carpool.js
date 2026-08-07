@@ -119,8 +119,8 @@ Page({
   onRouteTap: function (e) {
     const id = e.currentTarget.dataset.id
     const route = this.data.routes.find(r => r._id === id)
-    
-    if (!route) return
+
+    if (!route || !route.phone) return
     
     wx.showModal({
       title: '联系车主',
@@ -218,6 +218,12 @@ Page({
   // 提交发布
   onSubmit: async function () {
     if (!this.data.canSubmit || this.data.submitting) return
+
+    // 校验手机号格式
+    if (!/^1[3-9]\d{9}$/.test(this.data.publishForm.phone.trim())) {
+      util.showToast('请输入正确的手机号')
+      return
+    }
 
     this.setData({ submitting: true })
     wx.showLoading({ title: '发布中...' })

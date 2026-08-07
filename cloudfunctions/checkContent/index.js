@@ -14,13 +14,14 @@ exports.main = async (event, context) => {
   if (!event.content || typeof event.content !== 'string') {
     return { errCode: -1, errMsg: '缺少 content 参数或类型不正确' }
   }
-  if (event.content.length > 5000) {
-    return { errCode: -1, errMsg: '内容过长，最多支持 5000 字符' }
-  }
+
+  // msgSecCheck 有长度上限，超长内容截断后再检测
+  // （此前超长直接返回 errCode:-1，前端会按"服务异常"放行，等于没检测）
+  const content = event.content.length > 4500 ? event.content.slice(0, 4500) : event.content
 
   try {
     const result = await cloud.openapi.security.msgSecCheck({
-      content: event.content
+      content: content
     })
 
     // errCode === 0 表示内容安全；非 0 表示可能有问题

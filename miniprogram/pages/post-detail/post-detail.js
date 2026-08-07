@@ -37,16 +37,23 @@ Page({
   loadPostDetail: async function () {
     try {
       const post = await api.post.getDetail(this.data.postId)
-      
+
+      // 已删除/已取消的内容不再展示，直接退出详情页
+      if (!post || (post.status && post.status !== 'active')) {
+        util.showToast('内容已删除')
+        setTimeout(() => this.goBack(), 800)
+        return
+      }
+
       // 格式化时间
       post.createTimeStr = util.formatRelativeTime(post.createTime)
-      
+
       // 检查是否是作者
       const isOwner = post._openid === app.globalData.openid
-      
+
       // 检查是否已点赞（直接从 likedBy 数组判断）
       const isLiked = api.post.checkLiked(post, app.globalData.openid)
-      
+
       this.setData({
         post,
         isOwner,
@@ -62,8 +69,18 @@ Page({
     } catch (err) {
       console.error('加载帖子详情失败', err)
       util.showToast('加载失败')
-      wx.navigateBack()
+      this.goBack()
     }
+  },
+
+  // 返回上一页（无上一页时兜底回社区）
+  goBack: function () {
+    wx.navigateBack({
+      delta: 1,
+      fail: () => {
+        wx.switchTab({ url: '/pages/community/community' })
+      }
+    })
   },
 
   // 加载评论（内嵌在 posts.comments）
@@ -88,8 +105,12 @@ Page({
     util.previewImage(this.data.post.images, url)
   },
 
-  // 点击标签 → 回社区页（tabBar 页面只能用 switchTab）
+  // 点击标签 → 回社区页并按该标签筛选（tabBar 页面只能用 switchTab，通过 globalData 传参）
   onTagTap: function (e) {
+    const tag = e.currentTarget.dataset.tag
+    if (tag) {
+      app.globalData.communityTagFilter = tag
+    }
     wx.switchTab({
       url: '/pages/community/community'
     })
@@ -155,24 +176,6 @@ Page({
     })
   },
 
-  // 分享
-  onShareTap: function () {
-    const newCount = (this.data.post.shareCount || 0) + 1
-    this.setData({
-      'post.shareCount': newCount
-    })
-    // 持久化分享计数到数据库
-    try {
-      const db = wx.cloud.database()
-      const _ = db.command
-      db.collection('posts').doc(this.data.postId).update({
-        data: { shareCount: _.inc(1) }
-      })
-    } catch (err) {
-      console.warn('分享计数持久化失败', err)
-    }
-  },
-
   // 更多操作
   onMoreTap: function () {
     this.setData({ showActionSheet: true })
@@ -194,7 +197,7 @@ Page({
               util.hideLoading()
               util.showToast('已删除')
               setTimeout(() => {
-                wx.navigateBack()
+                this.goBack()
               }, 1500)
             } catch (err) {
               console.error('删除失败', err)
@@ -432,11 +435,6 @@ Page({
 
   // 返回上一页
   onBackTap: function () {
-    wx.navigateBack({
-      delta: 1,
-      fail: () => {
-        wx.switchTab({ url: '/pages/community/community' })
-      }
-    })
+    this.goBack()
   }
 })

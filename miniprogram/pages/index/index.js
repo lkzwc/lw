@@ -65,9 +65,15 @@ Page({
   },
 
   onPullDownRefresh: function () {
-    this.loadData()
-    // 给 500ms 让数据加载完成后再停止刷新动画
-    setTimeout(() => { wx.stopPullDownRefresh() }, 500)
+    // 下拉刷新：天气强制刷新，等全部数据返回后再停止动画
+    Promise.all([
+      this.loadWeather(true),
+      this.loadNotices(),
+      this.loadSkills(),
+      this.loadActivities()
+    ]).finally(() => {
+      wx.stopPullDownRefresh()
+    })
   },
 
   // 加载数据
@@ -79,9 +85,9 @@ Page({
   },
 
   // 加载天气
-  loadWeather: async function () {
+  loadWeather: async function (forceRefresh = false) {
     try {
-      const data = await weather.getWeather()
+      const data = await weather.getWeather({ forceRefresh })
       this.setData({ weather: data })
     } catch (err) {
       console.error('加载天气失败', err)
@@ -134,11 +140,18 @@ Page({
   loadActivities: async function () {
     try {
       const res = await api.activity.getList({ pageSize: 3 })
-      const activities = res.list.map(item => ({
-        ...item,
-        timeStr: item.time || item.date || util.formatDate(item.createTime, 'MM-DD'),
-        cover: (item.images && item.images.length > 0) ? item.images[0] : ''
-      }))
+      const openid = app.globalData.openid || ''
+      const today = util.formatDate(new Date(), 'YYYY-MM-DD')
+      const activities = res.list
+        // 过滤已过期/已取消的活动，不推荐上首页
+        .filter(item => item.status !== 'cancelled' && (!item.date || item.date >= today))
+        .map(item => ({
+          ...item,
+          timeStr: item.time || item.date || util.formatDate(item.createTime, 'MM-DD'),
+          cover: (item.images && item.images.length > 0) ? item.images[0] : '',
+          // 计算当前用户是否已报名（WXML 的"已报名"按钮态依赖该字段）
+          isJoined: openid ? (item.joinedBy || []).includes(openid) : false
+        }))
       this.setData({ activities })
     } catch (err) {
       console.error('加载活动失败', err)

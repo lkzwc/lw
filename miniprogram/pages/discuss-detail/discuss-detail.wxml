@@ -75,14 +75,14 @@
     </view>
   </view>
 
-  <!-- 发起投票按钮 -->
-  <view class="start-vote-btn" wx:if="{{topic && topic.isAuthor && !topic.vote && !discussionExpired}}" bindtap="onStartVote">
+  <!-- 发起投票按钮（投票截止后允许作者重新发起） -->
+  <view class="start-vote-btn" wx:if="{{topic && topic.isAuthor && (!topic.vote || voteEnded) && !discussionExpired}}" bindtap="onStartVote">
     <text class="iconfont icon-pinglun icon-md"></text>
-    <text class="btn-text">发起投票</text>
+    <text class="btn-text">{{topic.vote ? '重新发起投票' : '发起投票'}}</text>
   </view>
 
   <!-- 消息区域 -->
-  <scroll-view class="chat-area" scroll-y scroll-into-view="{{scrollToView}}" bindscrolltoupper="onScrollToUpper">
+  <scroll-view class="chat-area" scroll-y scroll-into-view="{{scrollToView}}">
     <view class="chat-messages">
       <view class="message-item {{item.isMine ? 'mine' : 'other'}}" wx:for="{{messages}}" wx:key="_id" id="msg-{{item._id}}">
         <view class="message-content" catchtap="onReplyTap" data-item="{{item}}">

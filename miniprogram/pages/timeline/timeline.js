@@ -190,7 +190,28 @@ Page({
       }
 
       // 上传图片到云存储（自动压缩 + hash 去重）
-      const uploadedImages = await image.uploadMultiple(publishForm.images, 'timeline/')
+      const { fileIDs: uploadedImages, failedPaths } = await image.uploadMultiple(publishForm.images, 'timeline/')
+
+      // 有图片上传失败时，提示用户选择重试或跳过
+      if (failedPaths.length > 0) {
+        const { confirm } = await wx.showModal({
+          title: '图片上传失败',
+          content: `${failedPaths.length}张图片上传失败，是否重试？`,
+          confirmText: '重试',
+          cancelText: '跳过'
+        })
+        if (confirm) {
+          wx.showLoading({ title: '重新上传...' })
+          const retryResult = await image.uploadMultiple(failedPaths, 'timeline/')
+          uploadedImages.push(...retryResult.fileIDs)
+          wx.hideLoading()
+          if (retryResult.failedPaths.length > 0) {
+            util.showToast(`${retryResult.failedPaths.length}张图片仍上传失败，已跳过`)
+          }
+        } else {
+          util.showToast(`${failedPaths.length}张图片已跳过`)
+        }
+      }
 
       await api.timeline.create({
         type: publishForm.type,

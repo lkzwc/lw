@@ -42,7 +42,21 @@ Page({
   loadSkillDetail: async function (id) {
     try {
       const skill = await api.skill.getDetail(id)
-      
+
+      // 已删除的内容不再展示，直接退出详情页
+      if (!skill || (skill.status && skill.status !== 'active')) {
+        util.showToast('内容已删除')
+        setTimeout(() => {
+          wx.navigateBack({
+            delta: 1,
+            fail: () => {
+              wx.switchTab({ url: '/pages/index/index' })
+            }
+          })
+        }, 800)
+        return
+      }
+
       // 格式化时间
       skill.createTimeStr = util.formatTime(skill.createTime)
       

@@ -200,11 +200,8 @@ Page({
             wx.hideLoading()
             util.showToast('删除成功')
 
-            // 从列表中移除
-            const listMap = { post: 'posts', skill: 'skills', carpool: 'carpools' }
-            const listKey = listMap[type]
-            const items = this.data[listKey].filter(item => item._id !== id)
-            this.setData({ [listKey]: items })
+            // 重新从第 1 页加载，避免本地移除后 skip 分页漂移导致漏数据
+            this.loadData()
           } catch (err) {
             wx.hideLoading()
             console.error('删除失败', err)

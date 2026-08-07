@@ -204,38 +204,40 @@ Page({
     }
 
     wx.showLoading({ title: '保存中...' })
-    
+
     try {
       const app = getApp()
       const db = wx.cloud.database()
-      
+      const nickName = editForm.nickName.trim()
+
       // 如果是新选择的头像（临时文件路径），上传到云存储获取永久链接
       let avatarUrl = editForm.avatarUrl
       if (avatarUrl && (avatarUrl.startsWith('http://tmp/') || avatarUrl.startsWith('wxfile://'))) {
         avatarUrl = await app.uploadAvatar(avatarUrl, app.globalData.openid)
       }
-      
+
       // 获取当前用户
       const userRes = await db.collection('users')
         .where({ _openid: app.globalData.openid })
         .get()
-      
+
       if (userRes.data.length > 0) {
         // 更新用户信息
         await db.collection('users').doc(userRes.data[0]._id).update({
           data: {
-            nickName: editForm.nickName,
+            nickName,
             avatarUrl,
             phase: editForm.phase,
             building: editForm.building,
             updateTime: db.serverDate()
           }
         })
-        
+
         // 更新 globalData
         app.globalData.userInfo = {
           ...userRes.data[0],
           ...editForm,
+          nickName,
           avatarUrl
         }
         // 更新本地存储
@@ -244,7 +246,7 @@ Page({
         // 创建新用户
         await db.collection('users').add({
           data: {
-            nickName: editForm.nickName,
+            nickName,
             avatarUrl: avatarUrl || '/assets/icons/avatar.png',
             phase: editForm.phase,
             building: editForm.building,
@@ -252,8 +254,8 @@ Page({
             updateTime: db.serverDate()
           }
         })
-        
-        app.globalData.userInfo = editForm
+
+        app.globalData.userInfo = { ...editForm, nickName }
       }
       
       this.setData({

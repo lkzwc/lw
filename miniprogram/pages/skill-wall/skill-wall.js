@@ -34,6 +34,11 @@ Page({
   },
 
   onShow: function () {
+    // 首次 onShow 紧跟 onLoad，onLoad 已在加载，跳过避免双请求
+    if (!this._shown) {
+      this._shown = true
+      return
+    }
     // 发布弹窗打开时（如选图后返回），不触发列表刷新，避免出现双 loading
     if (this.data.showPublishDialog) return
     this.loadSkills()

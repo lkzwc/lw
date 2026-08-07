@@ -22,6 +22,22 @@ const _ = db.command
  * 注意：云数据库单次 remove 最多删 100 条，需要循环清理
  */
 exports.main = async (event) => {
+  // 权限校验：仅管理员可手动触发清理（参考 initDatabase 的鉴权模式）
+  const { OPENID } = cloud.getWXContext()
+  try {
+    const userCountRes = await db.collection('users').count()
+    if (userCountRes.total > 0) {
+      const adminRes = await db.collection('users')
+        .where({ _openid: OPENID, isAdmin: true })
+        .count()
+      if (adminRes.total === 0) {
+        return { success: false, errMsg: '仅管理员可执行日志清理' }
+      }
+    }
+  } catch (e) {
+    // users 集合不存在（全新环境）→ 放行，清理空集合无副作用
+  }
+
   const retentionDays = event.retentionDays || 180
   const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000)
 
@@ -84,6 +100,12 @@ async function batchRemove(collection, condition, label) {
     total += removed
 
     console.log(`[cleanLogs] ${label}: 本批删除 ${removed}/${ids.length}，累计 ${total}`)
+
+    // 单批一条都没删掉（权限/配额异常等），继续循环会死循环，直接中断
+    if (removed === 0) {
+      console.warn(`[cleanLogs] ${label}: 本批删除全部失败，中断清理`)
+      break
+    }
 
     if (res.data.length < MAX_BATCH) break
   }

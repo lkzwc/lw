@@ -243,72 +243,6 @@ Page({
     })
   },
 
-  // 报名活动
-  onJoinTap: function (e) {
-    const id = e.currentTarget.dataset.id
-    const isJoined = e.currentTarget.dataset.joined
-
-    if (isJoined) {
-      wx.showModal({
-        title: '取消报名',
-        content: '确定要取消报名吗？',
-        success: (res) => {
-          if (res.confirm) {
-            this.updateJoinStatus(id, false)
-          }
-        }
-      })
-    } else {
-      // 检查登录
-      if (!util.requireLogin('报名活动')) return
-
-      this.updateJoinStatus(id, true)
-    }
-  },
-
-  // 更新报名状态
-  updateJoinStatus: async function (id, isJoined) {
-    const openid = app.globalData.openid
-
-    // 乐观更新
-    const activities = this.data.activities.map(a => {
-      if (a._id === id) {
-        return {
-          ...a,
-          isJoined,
-          joinCount: isJoined ? a.joinCount + 1 : Math.max(0, a.joinCount - 1)
-        }
-      }
-      return a
-    })
-
-    this.setData({ activities })
-    util.showToast(isJoined ? '报名成功' : '已取消报名')
-
-    try {
-      if (isJoined) {
-        await api.activity.join(id, openid)
-      } else {
-        await api.activity.cancelJoin(id, openid)
-      }
-    } catch (err) {
-      console.error('报名操作失败', err)
-      util.showToast('操作失败，请重试')
-      // 回滚
-      const rollback = this.data.activities.map(a => {
-        if (a._id === id) {
-          return {
-            ...a,
-            isJoined: !isJoined,
-            joinCount: isJoined ? Math.max(0, a.joinCount - 1) : a.joinCount + 1
-          }
-        }
-        return a
-      })
-      this.setData({ activities: rollback })
-    }
-  },
-
   // 打开发布弹窗
   onPublishTap: function () {
     if (!util.requireLogin('发起活动')) return
@@ -337,7 +271,14 @@ Page({
 
   // 选择日期
   onDateChange: function (e) {
-    this.setData({ 'publishForm.date': e.detail.value }, this.checkCanSubmit)
+    const date = e.detail.value
+    // 兜底校验：不允许选择过去日期（picker start 已限制，双保险）
+    const today = this.data.today || dayjs().format('YYYY-MM-DD')
+    if (date < today) {
+      util.showToast('不能选择过去的日期')
+      return
+    }
+    this.setData({ 'publishForm.date': date }, this.checkCanSubmit)
   },
 
   // 输入地点
@@ -415,7 +356,28 @@ Page({
       const userBuilding = app.globalData.userInfo?.building
 
       // 上传图片到云存储（自动压缩 + hash 去重）
-      const uploadedImages = await image.uploadMultiple(publishForm.images, 'activities/')
+      const { fileIDs: uploadedImages, failedPaths } = await image.uploadMultiple(publishForm.images, 'activities/')
+
+      // 有图片上传失败时，提示用户选择重试或跳过
+      if (failedPaths.length > 0) {
+        const { confirm } = await wx.showModal({
+          title: '图片上传失败',
+          content: `${failedPaths.length}张图片上传失败，是否重试？`,
+          confirmText: '重试',
+          cancelText: '跳过'
+        })
+        if (confirm) {
+          wx.showLoading({ title: '重新上传...' })
+          const retryResult = await image.uploadMultiple(failedPaths, 'activities/')
+          uploadedImages.push(...retryResult.fileIDs)
+          wx.hideLoading()
+          if (retryResult.failedPaths.length > 0) {
+            util.showToast(`${retryResult.failedPaths.length}张图片仍上传失败，已跳过`)
+          }
+        } else {
+          util.showToast(`${failedPaths.length}张图片已跳过`)
+        }
+      }
 
       await api.activity.create({
         title: publishForm.title.trim(),
