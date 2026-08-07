@@ -203,6 +203,7 @@ Page({
     if (this._searchTimer) clearTimeout(this._searchTimer)
     if (!keyword) {
       this.setData({ searchMode: false, searchPosts: [], currentListEmpty: this.data.posts.length === 0, currentHasMore: this.data.hasMore })
+      this._reloadStaleMainList()
       return
     }
     this._searchTimer = setTimeout(() => {
@@ -228,18 +229,25 @@ Page({
       currentListEmpty: this.data.posts.length === 0,
       currentHasMore: this.data.hasMore
     })
+    this._reloadStaleMainList()
   },
 
   // 执行搜索
   doSearch: async function (keyword) {
     if (!keyword) return
-    // 搜索与标签筛选互斥，搜索优先
+    // 搜索与标签筛选互斥，搜索优先；若此前有标签筛选，主列表已失效，退出搜索时需重载
+    if (this.data.activeTag) {
+      this._mainListStale = true
+    }
     this.setData({ searchMode: true, loading: true, activeTag: '' })
 
     try {
       const { list, hasMore } = await api.post.search(keyword, 1)
       // 竞态保护：响应回来时关键词已变更（如被清空），丢弃过期结果
-      if (this.data.keyword !== keyword) return
+      if (this.data.keyword !== keyword) {
+        this.setData({ loading: false })
+        return
+      }
       const posts = this.formatPosts(list)
 
       this.setData(this._updateComputed({
@@ -251,6 +259,14 @@ Page({
     } catch (err) {
       console.error('搜索失败', err)
       this.setData({ loading: false })
+    }
+  },
+
+  // 主列表（posts）因标签筛选被清空而失效时，退出搜索后重载
+  _reloadStaleMainList: function () {
+    if (this._mainListStale) {
+      this._mainListStale = false
+      this.loadPosts()
     }
   },
 

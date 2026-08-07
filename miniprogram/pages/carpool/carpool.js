@@ -120,7 +120,11 @@ Page({
     const id = e.currentTarget.dataset.id
     const route = this.data.routes.find(r => r._id === id)
 
-    if (!route || !route.phone) return
+    if (!route) return
+    if (!route.phone) {
+      util.showToast('车主未留联系方式')
+      return
+    }
     
     wx.showModal({
       title: '联系车主',
