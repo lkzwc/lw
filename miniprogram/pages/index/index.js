@@ -214,7 +214,7 @@ Page({
       'phonebook': '/pages/phonebook/phonebook'
     }
     
-    // 60秒知天下 → 新闻页（内嵌 webview）
+    // 60秒知天下 → 新闻页（云函数抓取 + 原生渲染）
     if (id === 'news') {
       wx.navigateTo({
         url: '/pages/news/news'

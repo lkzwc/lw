@@ -1,1 +1,171 @@
-/* pages/news/news.wxss */
+/* pages/news/news.wxss - 每天60秒读懂世界 */
+.news-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 0 32rpx calc(48rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #F4F7FB 0%, #FFFFFF 100%);
+}
+
+/* ===== 状态区（加载中 / 失败） ===== */
+.state-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 200rpx 0;
+}
+
+.loading-spinner {
+  width: 56rpx;
+  height: 56rpx;
+  border: 6rpx solid #E4E9F2;
+  border-top-color: #4A90D9;
+  border-radius: 50%;
+  animation: news-spin 0.8s linear infinite;
+}
+
+@keyframes news-spin {
+  to { transform: rotate(360deg); }
+}
+
+.state-icon {
+  color: #C0C8D4;
+}
+
+.state-text {
+  margin-top: 24rpx;
+  font-size: 28rpx;
+  color: #667085;
+}
+
+.retry-btn {
+  margin-top: 32rpx;
+  padding: 16rpx 64rpx;
+  border-radius: 999rpx;
+  background: var(--gradient-primary);
+  color: #FFFFFF;
+  font-size: 28rpx;
+  font-weight: 600;
+  box-shadow: 0 6rpx 18rpx rgba(74, 144, 217, 0.24);
+}
+
+.retry-btn:active {
+  opacity: 0.8;
+}
+
+/* ===== 头部卡片 ===== */
+.header-card {
+  margin-top: 24rpx;
+  padding: 36rpx 32rpx;
+  border-radius: 20rpx;
+  background: var(--gradient-primary);
+  box-shadow: 0 8rpx 28rpx rgba(74, 144, 217, 0.24);
+}
+
+.header-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 2rpx;
+}
+
+.header-meta {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.header-date {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.95);
+  font-weight: 600;
+}
+
+.header-week,
+.header-lunar {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* ===== 封面图 ===== */
+.cover-image {
+  width: 100%;
+  margin-top: 24rpx;
+  border-radius: 20rpx;
+  box-shadow: 0 8rpx 28rpx rgba(31, 42, 55, 0.08);
+}
+
+/* ===== 新闻列表 ===== */
+.news-card {
+  margin-top: 24rpx;
+  padding: 12rpx 28rpx;
+  border-radius: 20rpx;
+  background: #FFFFFF;
+  box-shadow: 0 8rpx 28rpx rgba(31, 42, 55, 0.08);
+}
+
+.news-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #EEF2F7;
+}
+
+.news-item:last-child {
+  border-bottom: none;
+}
+
+.news-index {
+  flex-shrink: 0;
+  width: 44rpx;
+  height: 44rpx;
+  margin-top: 2rpx;
+  margin-right: 20rpx;
+  border-radius: 12rpx;
+  background: #EAF2FC;
+  color: #4A90D9;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 44rpx;
+  text-align: center;
+}
+
+.news-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 28rpx;
+  line-height: 1.7;
+  color: #1F2A37;
+}
+
+/* ===== 每日微语 ===== */
+.tip-card {
+  margin-top: 24rpx;
+  padding: 28rpx;
+  border-radius: 20rpx;
+  background: #FFF9F0;
+  box-shadow: 0 8rpx 28rpx rgba(31, 42, 55, 0.08);
+}
+
+.tip-label {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #E8930C;
+}
+
+.tip-text {
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: #6B5B3E;
+}
+
+/* ===== 底部说明 ===== */
+.footer-note {
+  display: block;
+  margin-top: 32rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #98A2B3;
+}
