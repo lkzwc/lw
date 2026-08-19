@@ -1,11 +1,35 @@
-<!--pages/news/news.wxml - 每天60秒读懂世界（原生渲染）-->
+<!--pages/news/news.wxml - 每天60秒读懂世界（原生渲染，统一自定义导航栏）-->
 <view class="news-page">
-  <view class="status-bar" style="height: {{statusBarHeight || 0}}px;"></view>
+
+  <!-- 自定义导航栏（与捎一段等页面统一） -->
+  <view class="custom-nav">
+    <view class="nav-placeholder" style="height: {{statusBarHeight || 0}}px;"></view>
+    <view class="nav-bar">
+      <view class="nav-back" bindtap="onBackTap">
+        <text class="nav-back-icon">‹</text>
+      </view>
+      <text class="nav-title">60秒知天下</text>
+      <view class="nav-right"></view>
+    </view>
+  </view>
+
+  <!-- 自定义导航栏占位 -->
+  <view style="height: {{(statusBarHeight || 0) + 44}}px;"></view>
+
+  <!-- 页面标题区（渐变带与导航栏衔接） -->
+  <view class="page-header">
+    <text class="page-title">每天 60 秒读懂世界</text>
+    <view class="header-meta" wx:if="{{newsInfo}}">
+      <text class="header-date">{{newsInfo.date}}</text>
+      <text class="header-week" wx:if="{{newsInfo.dayOfWeek}}">{{newsInfo.dayOfWeek}}</text>
+      <text class="header-lunar" wx:if="{{newsInfo.lunarDate}}">{{newsInfo.lunarDate}}</text>
+    </view>
+    <text class="page-subtitle" wx:else>正在获取今日新闻...</text>
+  </view>
 
   <!-- 加载中 -->
   <view class="state-wrap" wx:if="{{loading}}">
     <view class="loading-spinner"></view>
-    <text class="state-text">正在获取今日新闻...</text>
   </view>
 
   <!-- 加载失败 -->
@@ -17,16 +41,6 @@
 
   <!-- 新闻内容 -->
   <block wx:elif="{{newsInfo}}">
-    <!-- 头部卡片 -->
-    <view class="header-card">
-      <text class="header-title">每天 60 秒读懂世界</text>
-      <view class="header-meta">
-        <text class="header-date">{{newsInfo.date}}</text>
-        <text class="header-week" wx:if="{{newsInfo.dayOfWeek}}">{{newsInfo.dayOfWeek}}</text>
-        <text class="header-lunar" wx:if="{{newsInfo.lunarDate}}">{{newsInfo.lunarDate}}</text>
-      </view>
-    </view>
-
     <!-- 封面图（加载失败自动隐藏） -->
     <image
       wx:if="{{newsInfo.cover}}"

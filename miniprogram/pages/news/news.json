@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "60秒知天下",
+  "navigationStyle": "custom",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark"
 }
