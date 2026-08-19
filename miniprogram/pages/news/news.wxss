@@ -13,25 +13,11 @@
   border-radius: 0 0 40rpx 40rpx;
 }
 
-.page-title {
-  font-size: 38rpx;
-  font-weight: 700;
-  color: #FFFFFF;
-  letter-spacing: 2rpx;
-}
-
-.page-subtitle {
-  display: block;
-  margin-top: 12rpx;
-  font-size: var(--font-sm);
-  color: rgba(255, 255, 255, 0.8);
-}
-
 .header-meta {
-  margin-top: 12rpx;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  min-height: 40rpx;
 }
 
 .header-date {

@@ -18,13 +18,11 @@
 
   <!-- 页面标题区（渐变带与导航栏衔接） -->
   <view class="page-header">
-    <text class="page-title">每天 60 秒读懂世界</text>
     <view class="header-meta" wx:if="{{newsInfo}}">
       <text class="header-date">{{newsInfo.date}}</text>
       <text class="header-week" wx:if="{{newsInfo.dayOfWeek}}">{{newsInfo.dayOfWeek}}</text>
       <text class="header-lunar" wx:if="{{newsInfo.lunarDate}}">{{newsInfo.lunarDate}}</text>
     </view>
-    <text class="page-subtitle" wx:else>正在获取今日新闻...</text>
   </view>
 
   <!-- 加载中 -->
