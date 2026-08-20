@@ -79,9 +79,9 @@ module.exports = {
 
     /**
      * 活动提醒
-     * 场景：活动开始前提醒已报名的用户（发送逻辑待实现，需定时任务扫描）
-     * 字段：thing1=活动名称  thing2=活动时间  time3=提醒时间
-     * 状态：✅ 已配置（模板 ID 已填，发送功能未实现）
+     * 场景：活动当天早上 8 点，由 remindActivityStart 定时云函数推送给所有报名用户
+     * 字段：thing1=活动名称  thing2=活动时间地点  time3=提醒时间
+     * 状态：✅ 已配置
      */
     activityReminder: 'EDz2mEuqrk8K95WNtJXngqI5_7LHv3G9wNqWk3ypG44',
 
