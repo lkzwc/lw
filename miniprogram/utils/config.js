@@ -73,32 +73,32 @@ module.exports = {
      * 公告发布通知
      * 场景：管理员发布公告时，批量推送给所有持有票据的订阅用户
      * 字段：thing1=公告标题  thing2=公告摘要  time3=发布时间
-     * 状态：⏳ 待配置 — 在公众平台后台申请"公告通知"模板后填入
+     * 状态：✅ 已配置
      */
-    noticePublish: '',
+    noticePublish: 'sCv55m3CcedVMP5xlQLIkWOMeykAdCxupI1dnyWNi50',
 
     /**
      * 活动提醒
-     * 场景：活动开始前提醒已报名的用户（暂未实现）
+     * 场景：活动开始前提醒已报名的用户（发送逻辑待实现，需定时任务扫描）
      * 字段：thing1=活动名称  thing2=活动时间  time3=提醒时间
-     * 状态：⏳ 待配置 — 在公众平台后台申请"活动提醒"模板后填入
+     * 状态：✅ 已配置（模板 ID 已填，发送功能未实现）
      */
-    activityReminder: '',
+    activityReminder: 'EDz2mEuqrk8K95WNtJXngqI5_7LHv3G9wNqWk3ypG44',
 
     /**
      * 活动报名通知
      * 场景：有邻居报名活动时，通知活动发起人
      * 字段：thing1=活动名称  thing2=报名人昵称  time3=报名时间
-     * 状态：⏳ 待配置 — 在公众平台后台申请"报名通知"模板后填入
+     * 状态：✅ 已配置
      */
-    activityJoin: '',
+    activityJoin: 'XTIzWW5eSP2e_17IBhDR1797mi5x8VjjrDEjPNQsr4g',
 
     /**
      * 活动取消通知
      * 场景：发起人取消活动时，批量通知所有已报名且持有票据的用户
      * 字段：thing1=活动名称  thing2=取消原因  time3=取消时间
-     * 状态：⏳ 待配置 — 在公众平台后台申请"活动取消通知"模板后填入
+     * 状态：✅ 已配置
      */
-    activityCancel: ''
+    activityCancel: 'uSGA1DJy0Z9fNYdCQdnFovXMZ_94JB4b9HN3CQNqMEA'
   }
 }
