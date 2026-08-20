@@ -158,6 +158,10 @@ Page({
         isLiked: result.isLiked,
         'post.likeCount': result.likeCount
       })
+      // 点赞成功且非自己的帖子 → 通知帖子作者
+      if (result.isLiked && !this.data.isOwner) {
+        this.sendLikeNotification()
+      }
       // 囤票：用户点赞互动，顺带请求订阅授权
       subscribe.requestSubscribe()
     } catch (err) {
@@ -305,12 +309,13 @@ Page({
     }
   },
 
-  // 发送回复通知给帖子作者
+  // 发送评论通知给帖子作者
   sendReplyNotification: async function (commentContent) {
     const post = this.data.post
     if (!post || !post._openid) return
 
-    const templateId = config.subscribeTemplates.commentReply
+    // 优先用「评论」模板，未配置时回退到「评论回复」模板
+    const templateId = config.subscribeTemplates.comment || config.subscribeTemplates.commentReply
     if (!templateId) return
 
     // 通知去重：检查是否已对该帖子发送过首条评论通知
@@ -393,8 +398,60 @@ Page({
     }
   },
 
+  // 发送点赞通知给帖子作者
+  sendLikeNotification: async function () {
+    const post = this.data.post
+    if (!post || !post._openid) return
+
+    const templateId = config.subscribeTemplates.like
+    if (!templateId) return
+
+    const db = wx.cloud.database()
+    const myOpenid = app.globalData.openid
+
+    // 去重：同一点赞者对同一帖子 24 小时内只通知一次（防止反复点赞刷屏）
+    try {
+      const recent = await db.collection('notifications')
+        .where({
+          postId: this.data.postId,
+          type: 'like',
+          toOpenid: post._openid,
+          fromOpenid: myOpenid,
+          createTime: db.command.gte(new Date(Date.now() - 24 * 60 * 60 * 1000))
+        })
+        .count()
+      if (recent.total > 0) return
+    } catch (err) {
+      // notifications 表可能不存在，跳过去重直接发送
+    }
+
+    try {
+      const userInfo = app.globalData.userInfo || {}
+      const result = await wx.cloud.callFunction({
+        name: 'sendSubscribeMessage',
+        data: {
+          openid: post._openid,
+          templateId: templateId,
+          data: {
+            thing1: { value: this.getPostTitle(post.content) },
+            thing2: { value: this.truncateField(userInfo.nickName || '邻居', 20) },
+            time3: { value: util.formatTime(new Date()) }
+          },
+          page: `/pages/post-detail/post-detail?id=${this.data.postId}`
+        }
+      })
+
+      // 记录通知（去重用）
+      if (result.result && result.result.success) {
+        this.recordNotification(this.data.postId, 'like', post._openid, myOpenid)
+      }
+    } catch (err) {
+      console.error('发送点赞通知失败', err)
+    }
+  },
+
   // 记录通知发送（用于去重）
-  recordNotification: async function (postId, type, toOpenid) {
+  recordNotification: async function (postId, type, toOpenid, fromOpenid) {
     try {
       const db = wx.cloud.database()
       await db.collection('notifications').add({
@@ -402,6 +459,7 @@ Page({
           postId,
           type,
           toOpenid,
+          fromOpenid: fromOpenid || '',
           createTime: db.serverDate()
         }
       })

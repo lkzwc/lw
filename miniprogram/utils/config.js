@@ -46,12 +46,28 @@ module.exports = {
    */
   subscribeTemplates: {
     /**
+     * 评论通知
+     * 场景：有人评论帖子时，通知帖子作者
+     * 字段：thing1=帖子标题  thing2=评论内容  time3=评论时间
+     * 状态：✅ 已配置
+     */
+    comment: 'C3yJQKzAxdAYKfwI-lrw_-mJDia3OIrlfUHVEuVReOw',
+
+    /**
+     * 点赞通知
+     * 场景：有人点赞帖子时，通知帖子作者
+     * 字段：thing1=帖子标题  thing2=点赞人昵称  time3=点赞时间
+     * 状态：✅ 已配置
+     */
+    like: 'uzdDaajqvWA1sh89H3eKTHTmluk8kVAI9_q2vE_G7O4',
+
+    /**
      * 评论回复通知
-     * 场景：用户发帖后有人评论时，通知帖子作者 / 被回复的评论者
+     * 场景：有人回复某条评论时，通知被回复的评论者
      * 字段：thing1=帖子标题  thing2=回复内容  time3=回复时间
      * 状态：✅ 已配置
      */
-    commentReply: '19XJ-vNa8CD9RTDJG42yqTGklIkX0lep2o2CR50yVFI',
+    commentReply: 'sE0wDmm-_TB0V8wpS-xGpJRoDRI85yPkKVkotZeMVWY',
 
     /**
      * 公告发布通知
