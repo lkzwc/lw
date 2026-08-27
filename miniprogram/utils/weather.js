@@ -112,8 +112,16 @@ function setCache(data) {
   } catch (e) { /* ignore */ }
 }
 
+// 风向中文映射
+const WIND_DIR_MAP = {
+  N: '北风', NNE: '北东北风', NE: '东北风', ENE: '东东北风',
+  E: '东风', ESE: '东东南风', SE: '东南风', SSE: '南东南风',
+  S: '南风', SSW: '南西南风', SW: '西南风', WSW: '西西南风',
+  W: '西风', WNW: '西西北风', NW: '西北风', NNW: '北西北风'
+}
+
 /**
- * 获取当前天气
+ * 获取当前天气（由 getWeather 云函数服务端抓取，线上不受域名白名单限制）
  * @param {object} [opts]
  * @param {boolean} [opts.forceRefresh] - 强制刷新，忽略缓存
  * @returns {Promise<{icon, temp, desc, feelsLike, humidity, wind, windDir, high, low}>}
@@ -130,57 +138,44 @@ function getWeather(opts = {}) {
 
   const city = config.weather.city || '西安'
 
-  return new Promise((resolve, reject) => {
-    wx.request({
-      url: `https://wttr.in/${encodeURIComponent(city)}?format=j1`,
-      method: 'GET',
-      timeout: 8000,
-      success: (res) => {
-        if (res.statusCode !== 200 || !res.data || !res.data.current_condition) {
-          console.error('[weather] 请求失败', res)
-          // 尝试返回过期缓存兜底
-          const fallback = getExpiredCache()
-          if (fallback) return resolve(fallback)
-          return reject(new Error('天气数据获取失败'))
-        }
+  return wx.cloud.callFunction({
+    name: 'getWeather',
+    data: { city }
+  }).then((res) => {
+    const result = res.result || {}
+    if (!result.success || !result.data) {
+      console.error('[weather] 云函数返回失败', result)
+      // 尝试返回过期缓存兜底
+      const fallback = getExpiredCache()
+      if (fallback) return fallback
+      throw new Error(result.errMsg || '天气数据获取失败')
+    }
 
-        const cc = res.data.current_condition[0]
-        const today = res.data.weather && res.data.weather[0]
-        const isNight = isNightTime()
-        const { desc, icon } = getWeatherInfo(cc.weatherCode, isNight)
+    const d = result.data
+    const isNight = isNightTime()
+    const { desc, icon } = getWeatherInfo(d.weatherCode, isNight)
 
-        // 风向中文映射
-        const windDirMap = {
-          N: '北风', NNE: '北东北风', NE: '东北风', ENE: '东东北风',
-          E: '东风', ESE: '东东南风', SE: '东南风', SSE: '南东南风',
-          S: '南风', SSW: '南西南风', SW: '西南风', WSW: '西西南风',
-          W: '西风', WNW: '西西北风', NW: '西北风', NNW: '北西北风'
-        }
+    const weather = {
+      icon,
+      temp: parseInt(d.tempC, 10),
+      desc,
+      feelsLike: parseInt(d.feelsLikeC, 10),
+      humidity: d.humidity + '%',
+      wind: parseInt(d.windspeedKmph, 10) + 'km/h',
+      windDir: WIND_DIR_MAP[d.winddir16Point] || d.winddir16Point,
+      high: d.maxtempC != null ? parseInt(d.maxtempC, 10) : null,
+      low: d.mintempC != null ? parseInt(d.mintempC, 10) : null
+    }
 
-        const weather = {
-          icon,
-          temp: parseInt(cc.temp_C, 10),
-          desc,
-          feelsLike: parseInt(cc.FeelsLikeC, 10),
-          humidity: cc.humidity + '%',
-          wind: parseInt(cc.windspeedKmph, 10) + 'km/h',
-          windDir: windDirMap[cc.winddir16Point] || cc.winddir16Point,
-          high: today ? parseInt(today.maxtempC, 10) : null,
-          low: today ? parseInt(today.mintempC, 10) : null
-        }
-
-        setCache(weather)
-        console.log('[weather] 获取成功', weather)
-        resolve(weather)
-      },
-      fail: (err) => {
-        console.error('[weather] 网络请求失败', err)
-        // 网络失败时尝试过期缓存兜底
-        const fallback = getExpiredCache()
-        if (fallback) return resolve(fallback)
-        reject(err)
-      }
-    })
+    setCache(weather)
+    console.log('[weather] 获取成功', weather)
+    return weather
+  }).catch((err) => {
+    console.error('[weather] 获取失败', err)
+    // 失败时尝试过期缓存兜底
+    const fallback = getExpiredCache()
+    if (fallback) return fallback
+    throw err
   })
 }
 
