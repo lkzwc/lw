@@ -160,8 +160,6 @@ function sendActivityJoinNotification(params) {
 
 module.exports = {
   requestSubscribe,
-  recordSubscription,
-  showSubscribeSettingGuide,
   getMiniprogramState,
   sendActivityJoinNotification
 }
