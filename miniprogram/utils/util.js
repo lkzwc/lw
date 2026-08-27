@@ -199,6 +199,43 @@ const requireLogin = (action = '') => {
   return false
 }
 
+/**
+ * 校验当前用户是否为管理员（管理后台页面级守卫）
+ * globalData.isAdmin 可能因异步回源尚未就绪，这里回源 users 集合确认
+ * @returns {Promise<boolean>} true = 是管理员；false = 已提示并跳回首页（调用方应 return）
+ */
+const requireAdmin = async () => {
+  const app = getApp()
+
+  if (app.globalData.isLoggedIn && app.globalData.isAdmin) {
+    return true
+  }
+
+  try {
+    const openid = app.globalData.openid || wx.getStorageSync('openid')
+    if (openid) {
+      const db = wx.cloud.database()
+      const res = await db.collection('users')
+        .where({ _openid: openid })
+        .field({ isAdmin: true })
+        .get()
+      if (res.data.length > 0 && res.data[0].isAdmin) {
+        app.globalData.isAdmin = true
+        wx.setStorageSync('isAdmin', true)
+        return true
+      }
+    }
+  } catch (err) {
+    console.warn('校验管理员身份失败', err)
+  }
+
+  wx.showToast({ title: '无权限访问', icon: 'none' })
+  setTimeout(() => {
+    wx.switchTab({ url: '/pages/index/index' })
+  }, 800)
+  return false
+}
+
 module.exports = {
   formatTime,
   formatDate,
@@ -208,6 +245,7 @@ module.exports = {
   checkContentSecurity,
   checkBanned,
   requireLogin,
+  requireAdmin,
   showLoading,
   hideLoading,
   showToast,

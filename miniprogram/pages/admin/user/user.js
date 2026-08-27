@@ -17,9 +17,10 @@ Page({
     keyword: ''
   },
 
-  onLoad: function () {
+  onLoad: async function () {
     const sysInfo = wx.getSystemInfoSync()
     this.setData({ statusBarHeight: sysInfo.statusBarHeight })
+    if (!await util.requireAdmin()) return
     this.loadUsers()
   },
 

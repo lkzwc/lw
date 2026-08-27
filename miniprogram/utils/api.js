@@ -3,6 +3,19 @@
 const db = wx.cloud.database()
 const _ = db.command
 
+// 互动操作统一走 interact 云函数（服务端写库）
+// 原因：posts/skills/discussions/activities 集合为「仅创建者可写」，
+// 普通用户在客户端更新他人文档（点赞/评论计数/投票/报名）会权限不足
+async function interactCall(action, data = {}) {
+  const res = await wx.cloud.callFunction({
+    name: 'interact',
+    data: { action, ...data }
+  })
+  const r = res.result || {}
+  if (!r.success) throw new Error(r.errMsg || '操作失败')
+  return r
+}
+
 // 批量补充用户信息（公共工具，消除重复代码）
 async function enrichWithUserInfo(items, key = '_openid') {
   const openids = [...new Set(items.map(item => item[key]).filter(Boolean))]
@@ -175,28 +188,11 @@ const postApi = {
     }
   },
 
-  // 点赞帖子（likedBy 数组方式，原子操作后读取实际状态）
+  // 点赞帖子（走 interact 云函数，普通用户无权直写他人帖子）
   like: async (postId, openid) => {
     try {
-      const doc = await db.collection('posts').doc(postId).get()
-      const likedBy = doc.data.likedBy || []
-      const isCurrentlyLiked = likedBy.includes(openid)
-
-      if (isCurrentlyLiked) {
-        await db.collection('posts').doc(postId).update({
-          data: { likedBy: _.pull(openid) }
-        })
-      } else {
-        await db.collection('posts').doc(postId).update({
-          data: { likedBy: _.addToSet(openid) }
-        })
-      }
-
-      // 读取操作后的实际状态
-      const updated = await db.collection('posts').doc(postId)
-        .field({ likedBy: true }).get()
-      const newLikedBy = (updated.data && updated.data.likedBy) || []
-      return { isLiked: newLikedBy.includes(openid), likeCount: newLikedBy.length }
+      const r = await interactCall('likePost', { postId })
+      return { isLiked: r.isLiked, likeCount: r.likeCount }
     } catch (err) {
       console.error('[api.postApi.like]', err)
       throw err
@@ -271,34 +267,16 @@ const postApi = {
     return results.reduce((acc, res) => acc.concat(res.data), [])
   },
 
-  // 添加评论
+  // 添加评论（走 interact 云函数，评论计数需更新他人帖子，客户端无权限）
   addComment: async (postId, content, options = {}) => {
     try {
-      const app = getApp()
-      const userInfo = app.globalData.userInfo || {}
-      const now = Date.now()
-
-      const newComment = {
+      const r = await interactCall('addComment', {
         postId,
-        _openid: app.globalData.openid || '',
-        nickName: userInfo.nickName || '邻居',
-        avatar: userInfo.avatarUrl || '',
         content,
         parentId: options.parentId || null,
-        replyToName: options.replyToName || '',
-        time: now,
-        status: 'active',
-        createTime: db.serverDate()
-      }
-
-      const res = await db.collection('comments').add({ data: newComment })
-
-      // 帖子评论计数 +1（两步非原子，极端情况下容忍计数轻微漂移）
-      await db.collection('posts').doc(postId).update({
-        data: { commentCount: _.inc(1), updateTime: db.serverDate() }
+        replyToName: options.replyToName || ''
       })
-
-      return { ...newComment, _id: res._id }
+      return r.comment
     } catch (err) {
       console.error('[api.postApi.addComment]', err)
       throw err
@@ -401,28 +379,11 @@ const skillApi = {
     }
   },
 
-  // 点赞 / 取消点赞（原子操作后读取实际状态）
+  // 点赞 / 取消点赞（走 interact 云函数，普通用户无权直写他人技能）
   like: async (skillId, openid) => {
     try {
-      const doc = await db.collection('skills').doc(skillId).get()
-      const likedBy = doc.data.likedBy || []
-      const isCurrentlyLiked = likedBy.includes(openid)
-
-      if (isCurrentlyLiked) {
-        await db.collection('skills').doc(skillId).update({
-          data: { likedBy: _.pull(openid) }
-        })
-      } else {
-        await db.collection('skills').doc(skillId).update({
-          data: { likedBy: _.addToSet(openid) }
-        })
-      }
-
-      // 读取操作后的实际状态
-      const updated = await db.collection('skills').doc(skillId)
-        .field({ likedBy: true }).get()
-      const newLikedBy = (updated.data && updated.data.likedBy) || []
-      return { isLiked: newLikedBy.includes(openid), likeCount: newLikedBy.length }
+      const r = await interactCall('likeSkill', { skillId })
+      return { isLiked: r.isLiked, likeCount: r.likeCount }
     } catch (err) {
       console.error('[api.skillApi.like]', err)
       throw err
@@ -503,17 +464,13 @@ const skillApi = {
     }
   },
 
-  // 增加浏览量
+  // 增加浏览量（走 interact 云函数，普通用户无权直写他人技能）
   addView: async (skillId) => {
     try {
-      await db.collection('skills').doc(skillId).update({
-        data: {
-          viewCount: _.inc(1)
-        }
-      })
+      await interactCall('viewSkill', { skillId })
     } catch (err) {
       console.error('[api.skillApi.addView]', err)
-      throw err
+      // 浏览量失败不影响主流程，不再抛出
     }
   }
 }
@@ -710,15 +667,12 @@ const discussApi = {
     }
   },
 
-  // 发送消息（push 到 messages 数组）
+  // 发送消息（走 interact 云函数，普通用户无权直写他人议题）
   sendMessage: async (discussId, msg) => {
     try {
-      await db.collection('discussions').doc(discussId).update({
-        data: {
-          messages: _.push([msg]),
-          commentCount: _.inc(1),
-          updateTime: db.serverDate()
-        }
+      await interactCall('sendDiscussMessage', {
+        discussId,
+        msg: { content: msg.content, replyToName: msg.replyToName || '' }
       })
     } catch (err) {
       console.error('[api.discussApi.sendMessage]', err)
@@ -738,18 +692,11 @@ const discussApi = {
     }
   },
 
+  // 投票（走 interact 云函数，服务端原子条件更新防重复计票）
   doVote: async (discussId, openid, type) => {
     try {
-      const incField = type === 'approve' ? 'voteApprove' : 'voteReject'
-      // 原子条件更新：仅当 votedUsers 不含该用户时才写入
-      // 并发下两个请求只有一个能匹配到记录，杜绝重复计票
-      // （小程序端 where().update() 最多更新一条匹配记录，updated=0 表示已投过）
-      const res = await db.collection('discussions')
-        .where({ _id: discussId, votedUsers: _.nin([openid]) })
-        .update({
-          data: { [incField]: _.inc(1), votedUsers: _.addToSet(openid), updateTime: db.serverDate() }
-        })
-      return res.stats.updated > 0
+      const r = await interactCall('vote', { discussId, type })
+      return r.voted
     } catch (err) {
       console.error('[api.discussApi.doVote]', err)
       throw err
@@ -860,51 +807,23 @@ const activityApi = {
     }
   },
 
+  // 报名活动（走 interact 云函数，普通用户无权直写他人活动；校验在服务端）
   join: async (activityId, openid) => {
     try {
-      // 先检查是否已报名，避免重复
-      const doc = await db.collection('activities').doc(activityId).get()
-      const activity = doc.data
-      const joinedBy = activity.joinedBy || []
-      if (joinedBy.includes(openid)) return false
-
-      // 状态校验：已取消/已删除的活动不可报名
-      if (activity.status && activity.status !== 'active') {
-        throw new Error('活动已取消，无法报名')
-      }
-
-      // 时间校验：已过期的活动不可报名
-      const now = new Date()
-      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-      if (activity.date && activity.date < todayStr) {
-        throw new Error('活动已结束，无法报名')
-      }
-
-      // 人数上限校验
-      if (activity.maxCount && (activity.joinCount || 0) >= activity.maxCount) {
-        throw new Error('活动名额已满')
-      }
-
-      await db.collection('activities').doc(activityId).update({
-        data: { joinedBy: _.addToSet(openid), joinCount: _.inc(1), updateTime: db.serverDate() }
-      })
-      return true
+      const r = await interactCall('joinActivity', { activityId })
+      return r.joined
     } catch (err) {
       console.error('[api.activityApi.join]', err)
       throw err
     }
   },
 
+  // 取消报名（走 interact 云函数）
   cancelJoin: async (activityId, openid) => {
     try {
-      // 先检查是否已报名，避免未报名时误减计数
-      const doc = await db.collection('activities').doc(activityId).get()
-      const joinedBy = doc.data.joinedBy || []
-      if (!joinedBy.includes(openid)) return false
-      await db.collection('activities').doc(activityId).update({
-        data: { joinedBy: _.pull(openid), joinCount: _.inc(-1), updateTime: db.serverDate() }
-      })
-      return true
+      const r = await interactCall('cancelJoinActivity', { activityId })
+      // 云函数返回 joined:false 表示已退出；joined:true + reason 表示本来就没报名
+      return !r.joined
     } catch (err) {
       console.error('[api.activityApi.cancelJoin]', err)
       throw err
@@ -1026,27 +945,11 @@ const timelineApi = {
     return (res.data && res.data.comments) || []
   },
 
+  // 走 interact 云函数，时间线可能是他人发布的，客户端无权更新
   addComment: async (timelineId, content) => {
     try {
-      const app = getApp()
-      const userInfo = app.globalData.userInfo || {}
-      const now = Date.now()
-      const newComment = {
-        _id: now.toString() + '_' + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10),
-        _openid: app.globalData.openid || '',
-        nickName: userInfo.nickName || '邻居',
-        avatar: userInfo.avatarUrl || '',
-        content,
-        time: now
-      }
-      await db.collection('timeline').doc(timelineId).update({
-        data: {
-          comments: _.push([newComment]),
-          commentCount: _.inc(1),
-          updateTime: db.serverDate()
-        }
-      })
-      return newComment
+      const r = await interactCall('addTimelineComment', { timelineId, content })
+      return r.comment
     } catch (err) {
       console.error('[api.timelineApi.addComment]', err)
       throw err

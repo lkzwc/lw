@@ -42,6 +42,21 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 })
     }
+
+    this.maybePromptProfile()
+  },
+
+  // 资料不完善（缺头像或期数）时自动弹出完善资料弹窗（可关闭），每个会话只提示一次
+  maybePromptProfile: function () {
+    if (app.globalData._profilePrompted) return
+    if (!app.globalData.isLoggedIn) return
+    if (this.data.showEditDialog) return
+
+    const u = app.globalData.userInfo || {}
+    if (u.avatarUrl && u.phase) return
+
+    app.globalData._profilePrompted = true
+    this.onEditTap()
   },
 
   // 检查登录状态（支持云端异步恢复延迟刷新）
@@ -64,6 +79,7 @@ Page({
       setTimeout(() => {
         if (app.globalData.isLoggedIn !== this.data.isLoggedIn) {
           update()
+          this.maybePromptProfile()
         }
       }, 1500)
     }
@@ -94,6 +110,8 @@ Page({
       wx.hideLoading()
       this.checkLoginStatus()
       this.loadStats()
+      // 登录成功后，资料不完善则直接弹出完善资料弹窗（可关闭）
+      this.maybePromptProfile()
     } catch (err) {
       wx.hideLoading()
       const msg = err.errMsg || err.message || String(err)

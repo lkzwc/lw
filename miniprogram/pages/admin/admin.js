@@ -1,6 +1,7 @@
 // pages/admin/admin.js
 const app = getApp()
 const api = require('../../utils/api')
+const util = require('../../utils/util')
 const dayjs = require('dayjs')
 const db = wx.cloud.database()
 const _ = db.command
@@ -17,13 +18,19 @@ Page({
     totalActivities: 0
   },
 
-  onLoad: function () {
+  onLoad: async function () {
     const sysInfo = wx.getSystemInfoSync()
     this.setData({ statusBarHeight: sysInfo.statusBarHeight })
+
+    // 页面级权限守卫：非管理员提示并跳回首页
+    this._authorized = await util.requireAdmin()
+    if (!this._authorized) return
+
     this.loadStats()
   },
 
   onShow: function () {
+    if (!this._authorized) return
     this.loadStats()
   },
 

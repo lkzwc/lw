@@ -1,0 +1,9 @@
+{
+  "name": "interact",
+  "version": "1.0.0",
+  "description": "用户互动操作（点赞/评论/投票/报名等），服务端写库绕开集合「仅创建者可写」权限限制",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
