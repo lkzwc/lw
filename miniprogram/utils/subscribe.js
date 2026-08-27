@@ -14,30 +14,68 @@ const util = require('./util')
 
 /**
  * 请求订阅授权（囤票）
- * 一次弹窗请求所有已配置的模板，用户勾选"不再询问"后静默处理
+ * 注意：wx.requestSubscribeMessage 一次最多 3 个模板 ID，
+ * 超限整批直接失败、不弹窗。7 个模板按 3 个一组依次请求。
  */
 function requestSubscribe() {
   const templates = config.subscribeTemplates
   const validTmplIds = Object.values(templates).filter(id => id && id.trim())
   if (validTmplIds.length === 0) return
 
-  wx.requestSubscribeMessage({
-    tmplIds: validTmplIds,
-    success: (res) => {
-      validTmplIds.forEach(tmplId => {
-        if (res[tmplId] === 'accept') {
-          recordSubscription(tmplId)
+  // 按 3 个一组切分
+  const chunks = []
+  for (let i = 0; i < validTmplIds.length; i += 3) {
+    chunks.push(validTmplIds.slice(i, i + 3))
+  }
+
+  // 一组完成后再请求下一组，避免并发调用被系统丢弃
+  const requestChunk = (index) => {
+    if (index >= chunks.length) return
+    const tmplIds = chunks[index]
+
+    wx.requestSubscribeMessage({
+      tmplIds,
+      success: (res) => {
+        tmplIds.forEach(tmplId => {
+          if (res[tmplId] === 'accept') {
+            recordSubscription(tmplId)
+          } else if (res[tmplId] === 'reject') {
+            console.warn('[requestSubscribe] 用户拒绝了模板', tmplId)
+          }
+        })
+      },
+      fail: (err) => {
+        // 常见 errCode：
+        // 20001 = 模板 ID 无效（模板未添加到该小程序，或 ID 不属于当前 appid）
+        // 20004 = 用户关闭了"总是询问"总开关
+        console.error('[requestSubscribe] 请求失败 errCode=' + err.errCode, err.errMsg, 'tmplIds=', tmplIds)
+        if (err.errCode === 20004) {
+          showSubscribeSettingGuide()
         }
-      })
-    },
-    fail: (err) => {
-      console.error('[requestSubscribe] 请求订阅授权失败', err)
-      // errCode 20004 = 用户关闭了"总是询问"，引导去设置页
-      if (err.errCode === 20004) {
-        showSubscribeSettingGuide()
+      },
+      complete: () => {
+        requestChunk(index + 1)
       }
-    }
-  })
+    })
+  }
+
+  requestChunk(0)
+}
+
+/**
+ * 获取当前小程序版本对应的 miniprogramState
+ * 订阅消息跳转版本必须与接收者使用的版本一致，否则可能收不到/打不开
+ * develop → developer（开发版）  trial → trial（体验版）  release → formal（正式版）
+ */
+function getMiniprogramState() {
+  try {
+    const envVersion = wx.getAccountInfoSync().miniProgram.envVersion
+    if (envVersion === 'develop') return 'developer'
+    if (envVersion === 'trial') return 'trial'
+    return 'formal'
+  } catch (err) {
+    return 'formal'
+  }
 }
 
 /**
@@ -99,7 +137,8 @@ function sendActivityJoinNotification(params) {
         thing2: { value: joinerName || '邻居' },
         time3: { value: util.formatTime(new Date()) }
       },
-      page: `/pages/activity-detail/activity-detail?id=${activityId}`
+      page: `/pages/activity-detail/activity-detail?id=${activityId}`,
+      miniprogramState: getMiniprogramState()
     }
   }).catch(err => {
     console.warn('[subscribe] 活动报名通知发送失败', err)
@@ -110,5 +149,6 @@ module.exports = {
   requestSubscribe,
   recordSubscription,
   showSubscribeSettingGuide,
+  getMiniprogramState,
   sendActivityJoinNotification
 }

@@ -358,7 +358,8 @@ Page({
             thing2: { value: this.truncateField(commentContent, 20) },
             time3: { value: util.formatTime(new Date()) }
           },
-          page: `/pages/post-detail/post-detail?id=${this.data.postId}`
+          page: `/pages/post-detail/post-detail?id=${this.data.postId}`,
+          miniprogramState: subscribe.getMiniprogramState()
         }
       })
 
@@ -390,7 +391,8 @@ Page({
             thing2: { value: this.truncateField(commentContent, 20) },
             time3: { value: util.formatTime(new Date()) }
           },
-          page: `/pages/post-detail/post-detail?id=${this.data.postId}`
+          page: `/pages/post-detail/post-detail?id=${this.data.postId}`,
+          miniprogramState: subscribe.getMiniprogramState()
         }
       })
     } catch (err) {
@@ -437,7 +439,8 @@ Page({
             thing2: { value: this.truncateField(userInfo.nickName || '邻居', 20) },
             time3: { value: util.formatTime(new Date()) }
           },
-          page: `/pages/post-detail/post-detail?id=${this.data.postId}`
+          page: `/pages/post-detail/post-detail?id=${this.data.postId}`,
+          miniprogramState: subscribe.getMiniprogramState()
         }
       })
 
