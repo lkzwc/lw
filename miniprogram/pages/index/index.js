@@ -57,11 +57,8 @@ Page({
         selected: 0
       })
     }
-    // 登录后逛首页：囤「社区公告」票，管理员发公告时才能收到推送（每会话一次）
-    if (app.globalData.isLoggedIn && !app.globalData._noticeSubscribed) {
-      app.globalData._noticeSubscribed = true
-      subscribe.requestSubscribe(['noticePublish'])
-    }
+    // 注意：公告订阅囤票放在 onNoticeTap 里（requestSubscribeMessage 只能由点击触发，
+    // onShow 里调用必定失败）
     // 非首次显示时刷新数据（从详情页返回时同步点赞等状态）
     if (this._loaded) {
       this.loadData()
@@ -167,6 +164,14 @@ Page({
   // 公告点击
   onNoticeTap: function (e) {
     const id = e.currentTarget.dataset.id
+
+    // 囤票：用户点击公告（点击手势内），顺势请求「社区公告」订阅，
+    // 管理员发新公告时才能收到推送（每会话只请求一次）
+    if (app.globalData.isLoggedIn && !app.globalData._noticeSubscribed) {
+      app.globalData._noticeSubscribed = true
+      subscribe.requestSubscribe(['noticePublish'])
+    }
+
     wx.navigateTo({
       url: `/pages/notice-detail/notice-detail?id=${id}`
     })

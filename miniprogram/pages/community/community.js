@@ -414,6 +414,10 @@ Page({
 
     if (!util.requireLogin('评论')) return
 
+    // 囤票：必须在点击上下文里同步调用（await 之后会丢失手势），
+    // 评论者囤「评论回复」票，别人回复时才能收到通知
+    subscribe.requestSubscribe(['commentReply'])
+
     const postId = this.data.currentPost._id
     if (!postId) return
 
@@ -471,9 +475,6 @@ Page({
         )
       })
       util.showToast('评论成功')
-
-      // 囤票：评论者为自己囤「评论回复」票，别人回复时才能收到通知
-      subscribe.requestSubscribe(['commentReply'])
     } catch (err) {
       console.error('评论失败', err)
       // 回滚（恢复闭包保存的旧计数）
@@ -599,6 +600,10 @@ Page({
       return
     }
 
+    // 囤票：requestSubscribeMessage 必须由点击动作直接触发（不能在 await 之后），
+    // 所以在发布流程开头同步请求；作者囤「点赞+评论」票，后续有人互动时才能收到通知
+    subscribe.requestSubscribe(['like', 'comment'])
+
     this.setData({ submitting: true })
     wx.showLoading({ title: '发布中...' })
 
@@ -673,9 +678,6 @@ Page({
 
       wx.hideLoading()
       util.showToast('发布成功')
-
-      // 囤票：作者囤「点赞+评论」票，后续有人互动时才能收到通知
-      subscribe.requestSubscribe(['like', 'comment'])
 
       this.setData({
         showPublishDialog: false,

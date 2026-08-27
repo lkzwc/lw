@@ -340,6 +340,10 @@ Page({
   onSubmit: async function () {
     if (!this.data.canSubmit || this.data.submitting) return
 
+    // 囤票：必须在点击上下文里同步调用（await 之后会丢失手势），
+    // 发起人囤「活动报名」票，有邻居报名时才能收到通知
+    subscribe.requestSubscribe(['activityJoin'])
+
     this.setData({ submitting: true })
 
     try {
@@ -396,9 +400,6 @@ Page({
       })
 
       util.showToast('发布成功')
-
-      // 囤票：发起人囤「活动报名」票，有邻居报名时才能收到通知
-      subscribe.requestSubscribe(['activityJoin'])
 
       const selected = this.parseDate(publishForm.date)
       const weekStartDate = util.formatDate(selected, 'YYYY-MM-DD')

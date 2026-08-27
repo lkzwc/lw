@@ -61,11 +61,8 @@ Page({
         loading: false
       })
 
-      // 帖子作者打开自己帖子 → 囤「点赞+评论」票
-      // 这样后续有人评论/点赞时，作者才能收到通知
-      if (isOwner && app.globalData.isLoggedIn) {
-        subscribe.requestSubscribe(['like', 'comment'])
-      }
+      // 帖子作者的「点赞+评论」票在发帖成功时已囤（发帖是点击动作）；
+      // 此处 onLoad 非用户点击手势，调 requestSubscribeMessage 必定失败，不重复请求
     } catch (err) {
       console.error('加载帖子详情失败', err)
       util.showToast('加载失败')
@@ -235,6 +232,10 @@ Page({
   onSubmitComment: async function () {
     if (!util.requireLogin('发表评论')) return
 
+    // 囤票：必须在点击上下文里同步调用（await 之后会丢失手势），
+    // 评论者囤「评论回复」票，别人回复时才能收到通知
+    subscribe.requestSubscribe(['commentReply'])
+
     const content = this.data.commentContent.trim()
     if (!content) {
       util.showToast('请输入评论内容')
@@ -278,9 +279,6 @@ Page({
       if (this.data.replyTo && this.data.replyTo._openid && this.data.replyTo._openid !== app.globalData.openid) {
         this.sendReplyToCommentNotification(content)
       }
-
-      // 囤票：评论者为自己囤「评论回复」票，别人回复时才能收到通知
-      subscribe.requestSubscribe(['commentReply'])
 
       // 清空输入
       this.setData({

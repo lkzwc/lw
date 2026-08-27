@@ -15,12 +15,16 @@ const util = require('./util')
  * 请求订阅授权（囤票）—— 分场景按需请求
  *
  * 微信规则：wx.requestSubscribeMessage 一次最多 3 个模板 ID，超限整批失败不弹窗。
- * 因此不要一次请求全部模板，只在对应场景请求后续自己用得上的通知：
- *   发帖成功       → ['like', 'comment']               作者收点赞/评论通知
- *   发表评论后     → ['commentReply']                  评论者收回复通知
- *   登录后逛首页   → ['noticePublish']                 收社区公告
- *   发布活动成功   → ['activityJoin']                  发起人收报名通知
- *   活动报名成功   → ['activityReminder', 'activityCancel']  报名者收提醒/取消通知
+ * 注意：wx.requestSubscribeMessage 只能由用户点击动作直接触发，
+ * 放在 await 之后或 onLoad/onShow 里调用都会失败（can only be invoked by user TAP gesture）。
+ * 因此所有囤票调用都必须放在 tap 处理函数的同步开头。
+ *
+ * 场景映射：
+ *   发帖成功（点击发布时）      → ['like', 'comment']               作者收点赞/评论通知
+ *   发表评论（点击发送时）      → ['commentReply']                  评论者收回复通知
+ *   点击首页公告               → ['noticePublish']                 收社区公告
+ *   发布活动（点击提交时）      → ['activityJoin']                  发起人收报名通知
+ *   活动报名（点击报名时）      → ['activityReminder', 'activityCancel']  报名者收提醒/取消通知
  *
  * @param {string[]} keys - config.subscribeTemplates 里的模板 key
  */

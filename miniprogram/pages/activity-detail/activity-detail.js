@@ -94,6 +94,12 @@ Page({
     const isJoined = activity.isJoined
     const openid = app.globalData.openid
 
+    // 囤票：requestSubscribeMessage 必须由点击动作直接触发（await 之后手势失效），
+    // 报名场景在点击时同步请求；报名者囤「活动提醒+活动取消」票
+    if (!isJoined) {
+      subscribe.requestSubscribe(['activityReminder', 'activityCancel'])
+    }
+
     this.setData({ joining: true })
 
     try {
@@ -132,9 +138,6 @@ Page({
           activityTitle: activity.title,
           joinerName: userInfo.nickName || '邻居'
         })
-
-        // 囤票：报名者囤「活动提醒+活动取消」票，后续才能收到对应通知
-        subscribe.requestSubscribe(['activityReminder', 'activityCancel'])
       }
     } catch (err) {
       console.error('操作失败', err)
