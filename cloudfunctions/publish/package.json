@@ -1,0 +1,9 @@
+{
+  "name": "publish",
+  "version": "1.0.0",
+  "description": "发布类操作统一入口（封禁校验 + 内容安全检测 + 服务端创建）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

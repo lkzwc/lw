@@ -16,6 +16,19 @@ async function interactCall(action, data = {}) {
   return r
 }
 
+// 发布类操作统一走 publish 云函数（服务端创建）
+// 原因：集合权限允许任何登录用户 add 新文档，客户端的封禁拦截和
+// 内容检测可被绕过；云函数内强制 封禁校验 → 内容安全检测 → 白名单入库
+async function publishCall(action, data = {}) {
+  const res = await wx.cloud.callFunction({
+    name: 'publish',
+    data: { action, ...data }
+  })
+  const r = res.result || {}
+  if (!r.success) throw new Error(r.errMsg || '发布失败')
+  return r
+}
+
 // 批量补充用户信息（公共工具，消除重复代码）
 async function enrichWithUserInfo(items, key = '_openid') {
   const openids = [...new Set(items.map(item => item[key]).filter(Boolean))]
@@ -143,30 +156,11 @@ const postApi = {
     }
   },
 
-  // 发布帖子
+  // 发布帖子（走 publish 云函数，服务端封禁校验 + 内容检测 + 白名单入库）
   create: async (data) => {
     try {
-      // 获取当前用户信息
-      const app = getApp()
-      const userInfo = app.globalData.userInfo || {}
-
-      const res = await db.collection('posts').add({
-        data: {
-          ...data,
-          userInfo: {
-            nickName: userInfo.nickName || '邻居',
-            avatarUrl: userInfo.avatarUrl || ''
-          },
-          status: 'active',
-          likeCount: 0,
-          likedBy: [],
-          commentCount: 0,
-          shareCount: 0,
-          createTime: db.serverDate(),
-          updateTime: db.serverDate()
-        }
-      })
-      return res._id
+      const r = await publishCall('createPost', data)
+      return r.id
     } catch (err) {
       console.error('[api.postApi.create]', err)
       throw err
@@ -396,30 +390,11 @@ const skillApi = {
     return likedBy.includes(openid)
   },
 
-  // 发布技能
+  // 发布技能（走 publish 云函数，服务端封禁校验 + 内容检测 + 白名单入库）
   create: async (data) => {
     try {
-      // 获取当前用户信息
-      const app = getApp()
-      const userInfo = app.globalData.userInfo || {}
-
-
-      const res = await db.collection('skills').add({
-        data: {
-          ...data,
-          userInfo: {
-            nickName: userInfo.nickName || '邻居',
-            avatarUrl: userInfo.avatarUrl || ''
-          },
-          status: 'active',
-          viewCount: 0,
-          likeCount: 0,
-          likedBy: [],
-          createTime: db.serverDate(),
-          updateTime: db.serverDate()
-        }
-      })
-      return res._id
+      const r = await publishCall('createSkill', data)
+      return r.id
     } catch (err) {
       console.error('[api.skillApi.create]', err)
       throw err
@@ -640,27 +615,11 @@ const discussApi = {
     return res.data
   },
 
+  // 发起议题（走 publish 云函数，服务端封禁校验 + 内容检测 + 白名单入库）
   create: async (data) => {
     try {
-      const app = getApp()
-      const userInfo = app.globalData.userInfo || {}
-      const res = await db.collection('discussions').add({
-        data: {
-          ...data,
-          author: userInfo.nickName || '邻居',
-          avatarUrl: userInfo.avatarUrl || '',
-          status: 'discussing',
-          statusText: '讨论中',
-          commentCount: 0,
-          messages: [],
-          voteApprove: 0,
-          voteReject: 0,
-          votedUsers: [],
-          createTime: db.serverDate(),
-          updateTime: db.serverDate()
-        }
-      })
-      return res._id
+      const r = await publishCall('createDiscussion', data)
+      return r.id
     } catch (err) {
       console.error('[api.discussApi.create]', err)
       throw err
@@ -726,17 +685,11 @@ const carpoolApi = {
     return await enrichWithUserInfo(list)
   },
 
+  // 发布拼车（走 publish 云函数，服务端封禁校验 + 内容检测 + 白名单入库）
   create: async (data) => {
     try {
-      const res = await db.collection('carpools').add({
-        data: {
-          ...data,
-          status: 'active',
-          createTime: db.serverDate(),
-          updateTime: db.serverDate()
-        }
-      })
-      return res._id
+      const r = await publishCall('createCarpool', data)
+      return r.id
     } catch (err) {
       console.error('[api.carpoolApi.create]', err)
       throw err
@@ -795,12 +748,11 @@ const activityApi = {
     return res.data
   },
 
+  // 发起活动（走 publish 云函数，服务端封禁校验 + 内容检测 + 白名单入库）
   create: async (data) => {
     try {
-      const res = await db.collection('activities').add({
-        data: { ...data, status: 'active', joinCount: 0, joinedBy: [], createTime: db.serverDate(), updateTime: db.serverDate() }
-      })
-      return res._id
+      const r = await publishCall('createActivity', data)
+      return r.id
     } catch (err) {
       console.error('[api.activityApi.create]', err)
       throw err
@@ -917,22 +869,11 @@ const timelineApi = {
     return res.data
   },
 
+  // 发布小区动态/问题上报（走 publish 云函数，服务端封禁校验 + 内容检测 + 白名单入库）
   create: async (data) => {
     try {
-      const app = getApp()
-      const userInfo = app.globalData.userInfo || {}
-      const res = await db.collection('timeline').add({
-        data: {
-          ...data,
-          userInfo: { nickName: userInfo.nickName || '邻居', avatarUrl: userInfo.avatarUrl || '' },
-          status: 'pending',
-          comments: [],
-          commentCount: 0,
-          createTime: db.serverDate(),
-          updateTime: db.serverDate()
-        }
-      })
-      return res._id
+      const r = await publishCall('createTimeline', data)
+      return r.id
     } catch (err) {
       console.error('[api.timelineApi.create]', err)
       throw err
