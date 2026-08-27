@@ -3,6 +3,7 @@ const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
 const weather = require('../../utils/weather')
+const subscribe = require('../../utils/subscribe')
 
 Page({
   data: {
@@ -55,6 +56,11 @@ Page({
       this.getTabBar().setData({
         selected: 0
       })
+    }
+    // 登录后逛首页：囤「社区公告」票，管理员发公告时才能收到推送（每会话一次）
+    if (app.globalData.isLoggedIn && !app.globalData._noticeSubscribed) {
+      app.globalData._noticeSubscribed = true
+      subscribe.requestSubscribe(['noticePublish'])
     }
     // 非首次显示时刷新数据（从详情页返回时同步点赞等状态）
     if (this._loaded) {

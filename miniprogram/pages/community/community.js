@@ -320,8 +320,8 @@ Page({
     wx.hideTabBar()
     this.loadComments(id)
 
-    // 囤票：用户点击帖子查看评论，顺带请求订阅授权
-    subscribe.requestSubscribe()
+    // 囤票：用户进入评论界面，为自己囤「评论回复」票
+    subscribe.requestSubscribe(['commentReply'])
   },
 
   // 点击评论按钮（与点击帖子卡片一样效果，catchtap 避免冒泡）
@@ -344,8 +344,8 @@ Page({
     wx.hideTabBar()
     this.loadComments(id)
 
-    // 囤票：用户点击评论按钮，顺带请求订阅授权
-    subscribe.requestSubscribe()
+    // 囤票：用户进入评论界面，为自己囤「评论回复」票
+    subscribe.requestSubscribe(['commentReply'])
   },
 
   // 加载帖子评论（内嵌在 posts.comments 数组中）
@@ -472,8 +472,8 @@ Page({
       })
       util.showToast('评论成功')
 
-      // 囤票：评论者为自己囤一张票，别人回复时才能收到通知
-      subscribe.requestSubscribe()
+      // 囤票：评论者为自己囤「评论回复」票，别人回复时才能收到通知
+      subscribe.requestSubscribe(['commentReply'])
     } catch (err) {
       console.error('评论失败', err)
       // 回滚（恢复闭包保存的旧计数）
@@ -533,7 +533,7 @@ Page({
         [`${listKey}[${index}].isLiked`]: result.isLiked,
         [`${listKey}[${index}].likeCount`]: result.likeCount
       })
-      subscribe.requestSubscribe()
+      // 点赞不产生给自己的通知，无需囤票
     } catch (err) {
       console.error('点赞失败', err)
       this.setData({
@@ -673,6 +673,10 @@ Page({
 
       wx.hideLoading()
       util.showToast('发布成功')
+
+      // 囤票：作者囤「点赞+评论」票，后续有人互动时才能收到通知
+      subscribe.requestSubscribe(['like', 'comment'])
+
       this.setData({
         showPublishDialog: false,
         submitting: false,

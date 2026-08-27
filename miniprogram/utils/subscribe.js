@@ -4,25 +4,34 @@
  * 微信订阅消息机制：一次授权 = 一次发送配额（"票"）
  * 用户授权后，服务端可向该用户发一条订阅消息；用完需再次授权
  *
- * 简化策略：所有交互场景统一调用 requestSubscribe()，
- * 一次弹窗同时请求所有模板授权。
- * 微信自身通过"总是保持以上选择，不再询问"管理弹窗频率。
+ * 简化策略：分场景按需调用 requestSubscribe(keys)，
+ * 每个场景只请求后续自己用得上的模板，避免骚扰。
  */
 
 const config = require('./config')
 const util = require('./util')
 
 /**
- * 请求订阅授权（囤票）
- * 注意：wx.requestSubscribeMessage 一次最多 3 个模板 ID，
- * 超限整批直接失败、不弹窗。7 个模板按 3 个一组依次请求。
+ * 请求订阅授权（囤票）—— 分场景按需请求
+ *
+ * 微信规则：wx.requestSubscribeMessage 一次最多 3 个模板 ID，超限整批失败不弹窗。
+ * 因此不要一次请求全部模板，只在对应场景请求后续自己用得上的通知：
+ *   发帖成功       → ['like', 'comment']               作者收点赞/评论通知
+ *   发表评论后     → ['commentReply']                  评论者收回复通知
+ *   登录后逛首页   → ['noticePublish']                 收社区公告
+ *   发布活动成功   → ['activityJoin']                  发起人收报名通知
+ *   活动报名成功   → ['activityReminder', 'activityCancel']  报名者收提醒/取消通知
+ *
+ * @param {string[]} keys - config.subscribeTemplates 里的模板 key
  */
-function requestSubscribe() {
+function requestSubscribe(keys) {
   const templates = config.subscribeTemplates
-  const validTmplIds = Object.values(templates).filter(id => id && id.trim())
+  const validTmplIds = (Array.isArray(keys) ? keys : [])
+    .map(k => templates[k])
+    .filter(id => id && id.trim())
   if (validTmplIds.length === 0) return
 
-  // 按 3 个一组切分
+  // 按 3 个一组切分（微信限制 tmplIds 最多 3 个）
   const chunks = []
   for (let i = 0; i < validTmplIds.length; i += 3) {
     chunks.push(validTmplIds.slice(i, i + 3))

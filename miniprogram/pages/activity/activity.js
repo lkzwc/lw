@@ -3,6 +3,7 @@ const app = getApp()
 const util = require('../../utils/util')
 const api = require('../../utils/api')
 const image = require('../../utils/image')
+const subscribe = require('../../utils/subscribe')
 const dayjs = require('dayjs')
 
 Page({
@@ -395,6 +396,10 @@ Page({
       })
 
       util.showToast('发布成功')
+
+      // 囤票：发起人囤「活动报名」票，有邻居报名时才能收到通知
+      subscribe.requestSubscribe(['activityJoin'])
+
       const selected = this.parseDate(publishForm.date)
       const weekStartDate = util.formatDate(selected, 'YYYY-MM-DD')
       this.setData({

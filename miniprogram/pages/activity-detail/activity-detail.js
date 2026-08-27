@@ -133,8 +133,8 @@ Page({
           joinerName: userInfo.nickName || '邻居'
         })
 
-        // 囤票：报名成功后请求所有模板订阅授权
-        subscribe.requestSubscribe()
+        // 囤票：报名者囤「活动提醒+活动取消」票，后续才能收到对应通知
+        subscribe.requestSubscribe(['activityReminder', 'activityCancel'])
       }
     } catch (err) {
       console.error('操作失败', err)
