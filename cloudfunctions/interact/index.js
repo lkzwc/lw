@@ -47,6 +47,23 @@ async function getUserBrief(openid) {
   }
 }
 
+// 服务端封禁校验：封禁用户仅可浏览，禁止一切互动写操作
+// （客户端 checkBanned 只是 UI 层拦截，可被绕过，这里兜底）
+// 查询失败时放行（不误伤正常用户，宁可漏判不可误判）
+async function isUserBanned(openid) {
+  try {
+    const res = await db.collection('users')
+      .where({ _openid: openid })
+      .field({ isBanned: true })
+      .limit(1)
+      .get()
+    return !!(res.data[0] && res.data[0].isBanned)
+  } catch (err) {
+    console.warn('[interact] 封禁校验查询失败，放行', err.message)
+    return false
+  }
+}
+
 // 通用：取文档并校验未删除
 async function getActiveDoc(collection, id, errLabel) {
   if (!id || typeof id !== 'string') {
@@ -295,6 +312,11 @@ exports.main = async (event) => {
   }
 
   const { action } = event || {}
+
+  // 封禁用户禁止一切互动写操作（viewSkill 是被动浏览计数，不拦截）
+  if (action !== 'viewSkill' && await isUserBanned(OPENID)) {
+    return { success: false, errMsg: '账号已被限制，无法操作' }
+  }
 
   try {
     switch (action) {
