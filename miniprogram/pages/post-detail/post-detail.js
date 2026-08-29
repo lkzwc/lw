@@ -326,13 +326,12 @@ Page({
         })
         .count()
 
-      // 如果已有通知记录，不再重复发送（避免骚扰）
-      // 但如果是不同评论者，仍然需要发送
-      // 简化方案：30分钟内不重复通知同一用户
+      // 简化方案：30分钟内不重复通知同一用户（只统计发送成功的，失败不占用配额）
       const recentNotifs = await db.collection('notifications')
         .where({
           postId: this.data.postId,
           toOpenid: post._openid,
+          type: 'first_reply',
           createTime: db.command.gte(new Date(Date.now() - 30 * 60 * 1000))
         })
         .count()
@@ -360,12 +359,21 @@ Page({
         }
       })
 
-      // 记录通知（去重用）
+      // 记录通知（去重用）；失败也落库，管理端可查 errCode 排障
       if (result.result && result.result.success) {
-        this.recordNotification(this.data.postId, 'first_reply', post._openid)
+        this.recordNotification(this.data.postId, 'first_reply', post._openid, '', { templateId })
+      } else {
+        const r = result.result || {}
+        this.recordNotification(this.data.postId, 'first_reply_failed', post._openid, '', {
+          templateId, errCode: r.errCode || 0, errMsg: r.errMsg || 'unknown'
+        })
       }
     } catch (err) {
       console.error('发送回复通知失败', err)
+      // callFunction 本身失败（如 sendSubscribeMessage 未部署 FUNCTION_NOT_FOUND）
+      this.recordNotification(this.data.postId, 'first_reply_failed', post._openid, '', {
+        templateId, errCode: err.errCode || -1, errMsg: err.errMsg || err.message || 'callFunction fail'
+      })
     }
   },
 
@@ -378,7 +386,7 @@ Page({
     if (!templateId) return
 
     try {
-      await wx.cloud.callFunction({
+      const result = await wx.cloud.callFunction({
         name: 'sendSubscribeMessage',
         data: {
           openid: replyTo._openid,
@@ -392,8 +400,17 @@ Page({
           miniprogramState: subscribe.getMiniprogramState()
         }
       })
+      if (!(result.result && result.result.success)) {
+        const r = result.result || {}
+        this.recordNotification(this.data.postId, 'reply_failed', replyTo._openid, '', {
+          templateId, errCode: r.errCode || 0, errMsg: r.errMsg || 'unknown'
+        })
+      }
     } catch (err) {
       console.error('发送回复评论通知失败', err)
+      this.recordNotification(this.data.postId, 'reply_failed', replyTo._openid, '', {
+        templateId, errCode: err.errCode || -1, errMsg: err.errMsg || err.message || 'callFunction fail'
+      })
     }
   },
 
@@ -441,17 +458,25 @@ Page({
         }
       })
 
-      // 记录通知（去重用）
+      // 记录通知（去重用）；失败也落库，管理端可查 errCode 排障
       if (result.result && result.result.success) {
-        this.recordNotification(this.data.postId, 'like', post._openid, myOpenid)
+        this.recordNotification(this.data.postId, 'like', post._openid, myOpenid, { templateId })
+      } else {
+        const r = result.result || {}
+        this.recordNotification(this.data.postId, 'like_failed', post._openid, myOpenid, {
+          templateId, errCode: r.errCode || 0, errMsg: r.errMsg || 'unknown'
+        })
       }
     } catch (err) {
       console.error('发送点赞通知失败', err)
+      this.recordNotification(this.data.postId, 'like_failed', post._openid, myOpenid, {
+        templateId, errCode: err.errCode || -1, errMsg: err.errMsg || err.message || 'callFunction fail'
+      })
     }
   },
 
-  // 记录通知发送（用于去重）
-  recordNotification: async function (postId, type, toOpenid, fromOpenid) {
+  // 记录通知发送结果（成功用于去重；失败带 errCode/errMsg 便于排障）
+  recordNotification: async function (postId, type, toOpenid, fromOpenid, extra = {}) {
     try {
       const db = wx.cloud.database()
       await db.collection('notifications').add({
@@ -460,6 +485,9 @@ Page({
           type,
           toOpenid,
           fromOpenid: fromOpenid || '',
+          templateId: extra.templateId || '',
+          errCode: extra.errCode || 0,
+          errMsg: extra.errMsg || '',
           createTime: db.serverDate()
         }
       })
