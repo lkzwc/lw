@@ -9,7 +9,7 @@
  */
 
 const config = require('./config')
-const util = require('./util')
+const { buildTemplateData } = require('./templateData')
 
 /**
  * 请求订阅授权（囤票）—— 分场景按需请求
@@ -145,11 +145,11 @@ function sendActivityJoinNotification(params) {
     data: {
       openid: creatorOpenid,
       templateId,
-      data: {
-        thing1: { value: activityTitle },
-        thing2: { value: joinerName || '邻居' },
-        time3: { value: util.formatTime(new Date()) }
-      },
+      data: buildTemplateData('activityJoin', {
+        title: activityTitle,
+        name: joinerName || '邻居',
+        time: new Date()
+      }),
       page: `/pages/activity-detail/activity-detail?id=${activityId}`,
       miniprogramState: getMiniprogramState()
     }

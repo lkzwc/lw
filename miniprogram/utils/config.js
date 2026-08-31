@@ -105,31 +105,32 @@ module.exports = {
   /**
    * 订阅消息模板字段映射（发送时按此构造 data）
    *
-   * 每个模板的字段名以微信公众平台「订阅消息 → 我的模板 → 详情」里
-   * 显示的关键词为准（如 thing1 / name1 / time3 / date2 / character_string4）。
-   * 字段名不匹配会报错 47003（argument invalid）。
+   * 结构：{ 语义: 字段名 }。字段名以公众平台「订阅消息 → 我的模板 → 详情」
+   * 的关键词为准；语义 key 供代码传值（title/content/time/name/extra1…）。
    *
-   * 三个值按顺序对应：第1个=标题/主题，第2个=内容/昵称，第3个=时间
+   * ⚠️ 注意：字段名已按公众平台实际配置填写，但「哪个字段对应哪个含义」
+   *    目前是按常见模板推测的，标注「待核对」的语义需要对照公众平台
+   *    模板详情页的关键词名称确认（名称在字段名旁边，如「帖子标题 thing2」）。
    *
-   * 字段类型字符限制：thing≤20 字符，name≤10 字符，超出自动截断
-   * （在 sendSubscribeMessage 云函数里统一处理）
+   * 规则：
+   *   - 模板里所有字段都必须传值，缺数据的自动填「查看详情」兜底（少传报 47003）
+   *   - date* 字段自动格式化 YYYY-MM-DD；time* 字段自动 HH:mm
+   *   - thing≤20 字符、name≤10 字符，超出云函数自动截断
    */
   subscribeTemplateFields: {
-    // 评论通知：帖子标题 / 评论内容 / 评论时间
-    comment: ['thing1', 'thing2', 'time3'],
-    // 点赞通知：点赞人昵称 / 被赞内容 / 点赞时间
-    // ⚠️ 已知该模板第1个字段是 name1（47003 报错确认），语义为点赞人；
-    //    其余字段名待核对公众平台「我的模板 → 详情」后修正
-    like: ['name1', 'thing2', 'time3'],
-    // 评论回复通知：帖子标题 / 回复内容 / 回复时间
-    commentReply: ['thing1', 'thing2', 'time3'],
-    // 公告发布通知：公告标题 / 公告摘要 / 发布时间
-    noticePublish: ['thing1', 'thing2', 'time3'],
-    // 活动开始提醒：活动名称 / 时间地点 / 提醒时间
-    activityReminder: ['thing1', 'thing2', 'time3'],
-    // 活动报名通知：活动名称 / 报名人昵称 / 报名时间
-    activityJoin: ['thing1', 'thing2', 'time3'],
-    // 活动取消通知：活动名称 / 取消原因 / 取消时间
-    activityCancel: ['thing1', 'thing2', 'time3']
+    // 评论通知（5 个字段，含义全部待核对）
+    comment: { content: 'thing2', time: 'time3', title: 'thing5', name: 'thing6', extra1: 'thing9' },
+    // 点赞通知（name1=点赞人已确认；time 是 date 类型，自动发 YYYY-MM-DD）
+    like: { name: 'name1', title: 'thing6', time: 'date2' },
+    // 评论回复通知（4 个字段，含义待核对）
+    commentReply: { title: 'thing1', content: 'thing2', extra1: 'thing3', time: 'time4' },
+    // 公告发布通知（含义待核对）
+    noticePublish: { title: 'thing3', content: 'thing4', time: 'time1' },
+    // 活动开始提醒（5 个字段，含两个 date 类型，含义待核对）
+    activityReminder: { title: 'thing1', extra1: 'date5', extra2: 'date6', extra3: 'thing8', extra4: 'thing10' },
+    // 活动报名通知（含义待核对）
+    activityJoin: { title: 'thing2', time: 'time12', name: 'thing13' },
+    // 活动取消通知（含义待核对）
+    activityCancel: { title: 'thing6', name: 'name3', content: 'thing4' }
   }
 }

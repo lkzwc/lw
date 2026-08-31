@@ -12,8 +12,8 @@
  */
 
 const config = require('./config')
-const util = require('./util')
 const subscribe = require('./subscribe')
+const { buildTemplateData } = require('./templateData')
 
 // ===== 内部工具 =====
 
@@ -29,18 +29,6 @@ function getPostTitle(content) {
   if (!content) return '帖子'
   const cleaned = content.replace(/#[^\s#]+/g, '').trim()
   return truncateField(cleaned, 20) || '帖子'
-}
-
-// 按模板字段映射构造 data（字段名以公众平台模板详情为准，在 config.subscribeTemplateFields 配置）
-function buildTemplateData(templateKey, values) {
-  const fields = (config.subscribeTemplateFields || {})[templateKey] || ['thing1', 'thing2', 'time3']
-  const data = {}
-  fields.forEach((field, i) => {
-    if (values[i] !== undefined && values[i] !== null) {
-      data[field] = { value: String(values[i]) }
-    }
-  })
-  return data
 }
 
 // 发送结果落库（成功用于去重；失败带 errCode/errMsg 便于排障）
@@ -143,11 +131,11 @@ async function notifyPostAuthorOnComment({ post, postId, content, myOpenid }) {
     toOpenid: post._openid,
     fromOpenid: myOpenid || '',
     templateId,
-    data: buildTemplateData('comment', [
-      getPostTitle(post.content),
-      truncateField(content, 20),
-      util.formatTime(new Date())
-    ]),
+    data: buildTemplateData('comment', {
+      title: getPostTitle(post.content),
+      content: truncateField(content, 20),
+      time: new Date()
+    }),
     page: `/pages/post-detail/post-detail?id=${postId}`
   })
 }
@@ -168,11 +156,11 @@ async function notifyCommentAuthorOnReply({ post, postId, replyTo, content, myOp
     toOpenid: replyTo._openid,
     fromOpenid: myOpenid || '',
     templateId,
-    data: buildTemplateData('commentReply', [
-      getPostTitle(post && post.content),
-      truncateField(content, 20),
-      util.formatTime(new Date())
-    ]),
+    data: buildTemplateData('commentReply', {
+      title: getPostTitle(post && post.content),
+      content: truncateField(content, 20),
+      time: new Date()
+    }),
     page: `/pages/post-detail/post-detail?id=${postId}`
   })
 }
@@ -210,12 +198,12 @@ async function notifyPostAuthorOnLike({ post, postId, myOpenid, nickName }) {
     toOpenid: post._openid,
     fromOpenid: myOpenid,
     templateId,
-    // 点赞模板字段语义：name1=点赞人昵称 thing2=被赞内容 time3=点赞时间
-    data: buildTemplateData('like', [
-      truncateField(nickName || '邻居', 10),
-      getPostTitle(post.content),
-      util.formatTime(new Date())
-    ]),
+    // 点赞模板字段语义：name=点赞人昵称 title=被赞内容 time=点赞时间
+    data: buildTemplateData('like', {
+      name: truncateField(nickName || '邻居', 10),
+      title: getPostTitle(post.content),
+      time: new Date()
+    }),
     page: `/pages/post-detail/post-detail?id=${postId}`
   })
 }
