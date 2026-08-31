@@ -300,6 +300,7 @@
   background-color: var(--bg-primary);
   border-top: 1rpx solid var(--border-color);
   z-index: 100;
+  transition: bottom 0.2s ease;
 }
 
 .comment-input {
@@ -313,12 +314,10 @@
 
 .send-btn {
   margin-left: 16rpx;
-  width: 20%;
   height: 72rpx;
-  padding: 0;
-  background: var(--gradient-primary);
+  padding: 0 28rpx;
+  background: #4A90D9;
   border-radius: 36rpx;
-  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -326,6 +325,9 @@
   flex-shrink: 0;
 }
 
+.send-btn .iconfont {
+  color: #FFFFFF;
+}
 
 .send-text {
   font-size: 28rpx;
@@ -334,11 +336,7 @@
 }
 
 .send-btn.disabled {
-  opacity: 0.5;
-}
-
-.send-btn::after {
-  border: none;
+  background: #C8DCF0;
 }
 
 /* ========== Loading Overlay ========== */

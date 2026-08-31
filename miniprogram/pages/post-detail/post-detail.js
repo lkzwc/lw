@@ -18,6 +18,7 @@ Page({
     commentContent: '',
     replyTo: null,
     submitting: false,
+    keyboardHeight: 0,
     // 操作菜单
     showActionSheet: false,
     actions: [
@@ -222,6 +223,21 @@ Page({
     this.setData({ commentContent: e.detail.value })
   },
 
+  // 键盘高度变化：手动顶起输入栏（adjust-position=false 避免整页被推走）
+  onKeyboardHeightChange: function (e) {
+    const h = (e.detail && e.detail.height) || 0
+    if (h !== this.data.keyboardHeight) {
+      this.setData({ keyboardHeight: h })
+    }
+  },
+
+  // 输入框失焦兜底复位
+  onCommentBlur: function () {
+    if (this.data.keyboardHeight) {
+      this.setData({ keyboardHeight: 0 })
+    }
+  },
+
   // 回复评论
   onReplyTap: function (e) {
     const comment = e.currentTarget.dataset.comment
@@ -242,16 +258,19 @@ Page({
       return
     }
 
+    // 防重复提交：必须先于任何 await 置锁
+    // （内容安全检测是异步的，锁放它后面双击会穿透）
+    if (this.data.submitting) return
+    this.setData({ submitting: true })
+
     // 内容安全检测
     const contentSafe = await util.checkContentSecurity(content)
     if (!contentSafe) {
       util.showToast('评论包含敏感信息，请修改后重试')
+      this.setData({ submitting: false })
       return
     }
 
-    if (this.data.submitting) return
-
-    this.setData({ submitting: true })
     util.showLoading('发送中...')
     
     try {

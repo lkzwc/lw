@@ -100,19 +100,23 @@
     </view>
   </view>
 
-  <!-- 底部评论输入 -->
-  <view class="comment-input-bar">
+  <!-- 底部评论输入（键盘高度手动顶起，避免整页被推走） -->
+  <view class="comment-input-bar" style="bottom: {{keyboardHeight}}px;">
     <input 
       class="comment-input" 
       placeholder="{{replyTo ? '回复 ' + replyTo.nickName + '...' : '说点什么...'}}" 
       value="{{commentContent}}"
       bindinput="onCommentInput"
-      adjust-position="{{true}}"
+      bindblur="onCommentBlur"
+      bindkeyboardheightchange="onKeyboardHeightChange"
+      confirm-type="send"
+      bindconfirm="onSubmitComment"
+      adjust-position="{{false}}"
     />
-    <button class="send-btn" bindtap="onSubmitComment">
+    <view class="send-btn {{commentContent.trim() && !submitting ? '' : 'disabled'}}" catchtap="onSubmitComment">
       <text class="iconfont icon-fasong icon-md"></text>
       <text class="send-text">发送</text>
-    </button>
+    </view>
   </view>
 </view>
 
