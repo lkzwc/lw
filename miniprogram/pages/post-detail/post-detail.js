@@ -492,7 +492,8 @@ Page({
         }
       })
     } catch (err) {
-      // 表可能不存在，静默失败
+      // 表不存在或权限不足时记录会失败，输出日志便于排障
+      console.error('[recordNotification] 写入失败', err.errCode, err.errMsg || err.message)
     }
   },
 
