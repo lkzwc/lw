@@ -81,8 +81,7 @@ module.exports = {
   subscribeTemplateFields: {
     // 新评论：评论内容 thing2 / 评论时间 time3 / 评论用户 thing5 / 帖子内容 thing6 / 备注 thing9
     comment: { content: 'thing2', time: 'time3', name: 'thing5', title: 'thing6', extra1: 'thing9' },
-    // 点赞：点赞用户 name1 / 被赞内容 thing6 / 点赞日期 date2
-    // ⚠️ 点赞模板字段未逐项核对（公众平台清单未提供），name1 由 47003 报错确认
+    // 点赞：点赞用户 name1 / 帖子内容 thing6 / 点赞时间 date2
     like: { name: 'name1', title: 'thing6', time: 'date2' },
     // 评论回复：原评论 thing1 / 回复内容 thing2 / 回复者 thing3 / 时间 time4
     commentReply: { original: 'thing1', content: 'thing2', name: 'thing3', time: 'time4' },
