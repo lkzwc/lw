@@ -139,6 +139,7 @@ async function createPost(openid, event) {
 
   const res = await db.collection('posts').add({
     data: {
+      _openid: openid,
       content,
       tag,
       tags: tags.length > 0 ? tags : [tag],
@@ -167,6 +168,7 @@ async function createSkill(openid, event) {
 
   const res = await db.collection('skills').add({
     data: {
+      _openid: openid,
       title,
       category: str(event.category, 20),
       description: str(event.description),
@@ -196,6 +198,7 @@ async function createCarpool(openid, event) {
 
   const res = await db.collection('carpools').add({
     data: {
+      _openid: openid,
       type,
       start,
       end,
@@ -222,6 +225,7 @@ async function createActivity(openid, event) {
 
   const res = await db.collection('activities').add({
     data: {
+      _openid: openid,
       title,
       date,
       time: str(event.time, 20) || date,
@@ -251,6 +255,7 @@ async function createDiscussion(openid, event) {
 
   const res = await db.collection('discussions').add({
     data: {
+      _openid: openid,
       title: str(event.title, 50) || description.substring(0, 50),
       description,
       endDate,
@@ -280,6 +285,7 @@ async function createTimeline(openid, event) {
 
   const res = await db.collection('timeline').add({
     data: {
+      _openid: openid,
       type,
       phase: str(event.phase, 20),
       desc,
