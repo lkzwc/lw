@@ -405,7 +405,7 @@ Page({
   },
 
   // 发送评论
-  onSendComment: async function () {
+  onSendComment: async function (e) {
     const content = this.data.commentInput.trim()
     if (!content) {
       util.showToast('请输入评论内容')
@@ -414,9 +414,13 @@ Page({
 
     if (!util.requireLogin('评论')) return
 
-    // 囤票：必须在点击上下文里同步调用（await 之后会丢失手势），
-    // 评论者囤「评论回复」票，别人回复时才能收到通知
-    subscribe.requestSubscribe(['commentReply'])
+    // 囤票：requestSubscribeMessage 只能由点击手势触发。
+    // 本函数同时绑定了 catchtap（发送按钮）和 bindconfirm（键盘发送键），
+    // bindconfirm 不是点击手势，调用会报错——仅 tap 来源时请求。
+    // 键盘发送的用户在进入评论区时（onPostTap/onCommentBtnTap）已囤过票。
+    if (e && e.type === 'tap') {
+      subscribe.requestSubscribe(['commentReply'])
+    }
 
     const postId = this.data.currentPost._id
     if (!postId) return
