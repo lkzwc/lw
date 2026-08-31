@@ -2,8 +2,8 @@
 const app = getApp()
 const api = require('../../utils/api')
 const util = require('../../utils/util')
-const config = require('../../utils/config')
 const subscribe = require('../../utils/subscribe') // 订阅消息囤票模块
+const notify = require('../../utils/notify') // 互动通知共享模块
 
 Page({
   data: {
@@ -306,209 +306,38 @@ Page({
     }
   },
 
+  // ===== 通知（统一委托 utils/notify.js 共享模块，社区页评论弹窗也用同一套） =====
+
   // 发送评论通知给帖子作者
-  sendReplyNotification: async function (commentContent) {
-    const post = this.data.post
-    if (!post || !post._openid) return
-
-    // 优先用「评论」模板，未配置时回退到「评论回复」模板
-    const templateId = config.subscribeTemplates.comment || config.subscribeTemplates.commentReply
-    if (!templateId) return
-
-    // 通知去重：检查是否已对该帖子发送过首条评论通知
-    try {
-      const db = wx.cloud.database()
-      const dedupRes = await db.collection('notifications')
-        .where({
-          postId: this.data.postId,
-          type: 'first_reply',
-          toOpenid: post._openid
-        })
-        .count()
-
-      // 简化方案：30分钟内不重复通知同一用户（只统计发送成功的，失败不占用配额）
-      const recentNotifs = await db.collection('notifications')
-        .where({
-          postId: this.data.postId,
-          toOpenid: post._openid,
-          type: 'first_reply',
-          createTime: db.command.gte(new Date(Date.now() - 30 * 60 * 1000))
-        })
-        .count()
-
-      if (recentNotifs.total > 0) {
-        return // 30分钟内已通知过，不重复发送
-      }
-    } catch (err) {
-      // notifications 表可能不存在，跳过去重直接发送
-    }
-
-    try {
-      const result = await wx.cloud.callFunction({
-        name: 'sendSubscribeMessage',
-        data: {
-          openid: post._openid,
-          templateId: templateId,
-          data: {
-            thing1: { value: this.getPostTitle(post.content) },
-            thing2: { value: this.truncateField(commentContent, 20) },
-            time3: { value: util.formatTime(new Date()) }
-          },
-          page: `/pages/post-detail/post-detail?id=${this.data.postId}`,
-          miniprogramState: subscribe.getMiniprogramState()
-        }
-      })
-
-      // 记录通知（去重用）；失败也落库，管理端可查 errCode 排障
-      if (result.result && result.result.success) {
-        this.recordNotification(this.data.postId, 'first_reply', post._openid, '', { templateId })
-      } else {
-        const r = result.result || {}
-        this.recordNotification(this.data.postId, 'first_reply_failed', post._openid, '', {
-          templateId, errCode: r.errCode || 0, errMsg: r.errMsg || 'unknown'
-        })
-      }
-    } catch (err) {
-      console.error('发送回复通知失败', err)
-      // callFunction 本身失败（如 sendSubscribeMessage 未部署 FUNCTION_NOT_FOUND）
-      this.recordNotification(this.data.postId, 'first_reply_failed', post._openid, '', {
-        templateId, errCode: err.errCode || -1, errMsg: err.errMsg || err.message || 'callFunction fail'
-      })
-    }
+  sendReplyNotification: function (commentContent) {
+    notify.notifyPostAuthorOnComment({
+      post: this.data.post,
+      postId: this.data.postId,
+      content: commentContent,
+      myOpenid: app.globalData.openid
+    })
   },
 
   // 发送回复通知给被回复的评论者
-  sendReplyToCommentNotification: async function (commentContent) {
-    const replyTo = this.data.replyTo
-    if (!replyTo || !replyTo._openid) return
-
-    const templateId = config.subscribeTemplates.commentReply
-    if (!templateId) return
-
-    try {
-      const result = await wx.cloud.callFunction({
-        name: 'sendSubscribeMessage',
-        data: {
-          openid: replyTo._openid,
-          templateId: templateId,
-          data: {
-            thing1: { value: this.getPostTitle(this.data.post?.content) },
-            thing2: { value: this.truncateField(commentContent, 20) },
-            time3: { value: util.formatTime(new Date()) }
-          },
-          page: `/pages/post-detail/post-detail?id=${this.data.postId}`,
-          miniprogramState: subscribe.getMiniprogramState()
-        }
-      })
-      if (!(result.result && result.result.success)) {
-        const r = result.result || {}
-        this.recordNotification(this.data.postId, 'reply_failed', replyTo._openid, '', {
-          templateId, errCode: r.errCode || 0, errMsg: r.errMsg || 'unknown'
-        })
-      }
-    } catch (err) {
-      console.error('发送回复评论通知失败', err)
-      this.recordNotification(this.data.postId, 'reply_failed', replyTo._openid, '', {
-        templateId, errCode: err.errCode || -1, errMsg: err.errMsg || err.message || 'callFunction fail'
-      })
-    }
+  sendReplyToCommentNotification: function (commentContent) {
+    notify.notifyCommentAuthorOnReply({
+      post: this.data.post,
+      postId: this.data.postId,
+      replyTo: this.data.replyTo,
+      content: commentContent,
+      myOpenid: app.globalData.openid
+    })
   },
 
   // 发送点赞通知给帖子作者
-  sendLikeNotification: async function () {
-    const post = this.data.post
-    if (!post || !post._openid) return
-
-    const templateId = config.subscribeTemplates.like
-    if (!templateId) return
-
-    const db = wx.cloud.database()
-    const myOpenid = app.globalData.openid
-
-    // 去重：同一点赞者对同一帖子 24 小时内只通知一次（防止反复点赞刷屏）
-    try {
-      const recent = await db.collection('notifications')
-        .where({
-          postId: this.data.postId,
-          type: 'like',
-          toOpenid: post._openid,
-          fromOpenid: myOpenid,
-          createTime: db.command.gte(new Date(Date.now() - 24 * 60 * 60 * 1000))
-        })
-        .count()
-      if (recent.total > 0) return
-    } catch (err) {
-      // notifications 表可能不存在，跳过去重直接发送
-    }
-
-    try {
-      const userInfo = app.globalData.userInfo || {}
-      const result = await wx.cloud.callFunction({
-        name: 'sendSubscribeMessage',
-        data: {
-          openid: post._openid,
-          templateId: templateId,
-          data: {
-            thing1: { value: this.getPostTitle(post.content) },
-            thing2: { value: this.truncateField(userInfo.nickName || '邻居', 20) },
-            time3: { value: util.formatTime(new Date()) }
-          },
-          page: `/pages/post-detail/post-detail?id=${this.data.postId}`,
-          miniprogramState: subscribe.getMiniprogramState()
-        }
-      })
-
-      // 记录通知（去重用）；失败也落库，管理端可查 errCode 排障
-      if (result.result && result.result.success) {
-        this.recordNotification(this.data.postId, 'like', post._openid, myOpenid, { templateId })
-      } else {
-        const r = result.result || {}
-        this.recordNotification(this.data.postId, 'like_failed', post._openid, myOpenid, {
-          templateId, errCode: r.errCode || 0, errMsg: r.errMsg || 'unknown'
-        })
-      }
-    } catch (err) {
-      console.error('发送点赞通知失败', err)
-      this.recordNotification(this.data.postId, 'like_failed', post._openid, myOpenid, {
-        templateId, errCode: err.errCode || -1, errMsg: err.errMsg || err.message || 'callFunction fail'
-      })
-    }
-  },
-
-  // 记录通知发送结果（成功用于去重；失败带 errCode/errMsg 便于排障）
-  recordNotification: async function (postId, type, toOpenid, fromOpenid, extra = {}) {
-    try {
-      const db = wx.cloud.database()
-      await db.collection('notifications').add({
-        data: {
-          postId,
-          type,
-          toOpenid,
-          fromOpenid: fromOpenid || '',
-          templateId: extra.templateId || '',
-          errCode: extra.errCode || 0,
-          errMsg: extra.errMsg || '',
-          createTime: db.serverDate()
-        }
-      })
-    } catch (err) {
-      // 表不存在或权限不足时记录会失败，输出日志便于排障
-      console.error('[recordNotification] 写入失败', err.errCode, err.errMsg || err.message)
-    }
-  },
-
-  // 获取帖子标题（取前20字，thing 类型限制 20 字符）
-  getPostTitle: function (content) {
-    if (!content) return '帖子'
-    const cleaned = content.replace(/#[^\s#]+/g, '').trim()
-    return this.truncateField(cleaned, 20) || '帖子'
-  },
-
-  // thing 类型字段截断（微信限制 20 字符，中文字符算 1 个）
-  truncateField: function (str, maxLen) {
-    if (!str) return ''
-    if (str.length <= maxLen) return str
-    return str.slice(0, maxLen - 1) + '…'
+  sendLikeNotification: function () {
+    const userInfo = app.globalData.userInfo || {}
+    notify.notifyPostAuthorOnLike({
+      post: this.data.post,
+      postId: this.data.postId,
+      myOpenid: app.globalData.openid,
+      nickName: userInfo.nickName || '邻居'
+    })
   },
 
   // 分享

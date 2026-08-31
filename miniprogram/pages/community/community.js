@@ -4,6 +4,7 @@ const api = require('../../utils/api')
 const util = require('../../utils/util')
 const image = require('../../utils/image')
 const subscribe = require('../../utils/subscribe')
+const notify = require('../../utils/notify')
 
 const PAGE_SIZE = 20
 
@@ -355,6 +356,7 @@ Page({
 
       const comments = list.map(item => ({
         _id: item._id,
+        _openid: item._openid || '',
         nickName: item.nickName || '邻居',
         avatar: item.avatar || '',
         content: item.content || '',
@@ -479,6 +481,24 @@ Page({
         )
       })
       util.showToast('评论成功')
+
+      // 通知帖子作者 + 被回复的评论者（fire-and-forget，notify 内部自动跳过自己）
+      const myOpenid = app.globalData.openid
+      notify.notifyPostAuthorOnComment({
+        post: this.data.currentPost,
+        postId,
+        content,
+        myOpenid
+      })
+      if (replyTo) {
+        notify.notifyCommentAuthorOnReply({
+          post: this.data.currentPost,
+          postId,
+          replyTo,
+          content,
+          myOpenid
+        })
+      }
     } catch (err) {
       console.error('评论失败', err)
       // 回滚（恢复闭包保存的旧计数）
@@ -538,7 +558,16 @@ Page({
         [`${listKey}[${index}].isLiked`]: result.isLiked,
         [`${listKey}[${index}].likeCount`]: result.likeCount
       })
-      // 点赞不产生给自己的通知，无需囤票
+      // 点赞成功且非自己的帖子 → 通知帖子作者（fire-and-forget，内部去重）
+      if (result.isLiked) {
+        const userInfo = app.globalData.userInfo || {}
+        notify.notifyPostAuthorOnLike({
+          post,
+          postId: id,
+          myOpenid: app.globalData.openid,
+          nickName: userInfo.nickName || '邻居'
+        })
+      }
     } catch (err) {
       console.error('点赞失败', err)
       this.setData({
