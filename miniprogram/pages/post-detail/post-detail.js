@@ -18,6 +18,7 @@ Page({
     commentContent: '',
     replyTo: null,
     submitting: false,
+    canSend: false,
     keyboardHeight: 0,
     // 操作菜单
     showActionSheet: false,
@@ -220,7 +221,10 @@ Page({
 
   // 评论输入
   onCommentInput: function (e) {
-    this.setData({ commentContent: e.detail.value })
+    this.setData({
+      commentContent: e.detail.value,
+      canSend: !!e.detail.value.trim()
+    })
   },
 
   // 键盘高度变化：手动顶起输入栏（adjust-position=false 避免整页被推走）
@@ -302,6 +306,7 @@ Page({
       // 清空输入
       this.setData({
         commentContent: '',
+        canSend: false,
         replyTo: null,
         submitting: false,
         'post.commentCount': (this.data.post?.commentCount || 0) + 1

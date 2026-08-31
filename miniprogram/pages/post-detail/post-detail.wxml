@@ -113,7 +113,7 @@
       bindconfirm="onSubmitComment"
       adjust-position="{{false}}"
     />
-    <view class="send-btn {{commentContent.trim() && !submitting ? '' : 'disabled'}}" catchtap="onSubmitComment">
+    <view class="send-btn {{canSend && !submitting ? '' : 'disabled'}}" catchtap="onSubmitComment">
       <text class="iconfont icon-fasong icon-md"></text>
       <text class="send-text">发送</text>
     </view>

@@ -31,6 +31,8 @@ Page({
     commentLoading: false,
     commentInput: '',
     replyTo: null,
+    commentSending: false,
+    canSendComment: false,
     userAvatar: '',
     // 实时识别的标签（输入 # 自动提取，最多3个）
     detectedTags: [],
@@ -391,7 +393,10 @@ Page({
 
   // 评论输入
   onCommentInput: function (e) {
-    this.setData({ commentInput: e.detail.value })
+    this.setData({
+      commentInput: e.detail.value,
+      canSendComment: !!e.detail.value.trim()
+    })
   },
 
   // 回复评论
@@ -427,10 +432,15 @@ Page({
     const postId = this.data.currentPost._id
     if (!postId) return
 
+    // 防重复提交：必须先于任何 await 置锁（内容安全检测是异步的）
+    if (this.data.commentSending) return
+    this.setData({ commentSending: true })
+
     // 内容安全检测
     const contentSafe = await util.checkContentSecurity(content)
     if (!contentSafe) {
       util.showToast('评论包含敏感信息，请修改后重试')
+      this.setData({ commentSending: false })
       return
     }
 
@@ -458,6 +468,7 @@ Page({
     const updates = {
       currentComments: [...this.data.currentComments, newComment],
       commentInput: '',
+      canSendComment: false,
       replyTo: null,
       'currentPost.commentCount': newCount
     }
@@ -502,12 +513,14 @@ Page({
           myNickName
         })
       }
+      this.setData({ commentSending: false })
     } catch (err) {
       console.error('评论失败', err)
       // 回滚（恢复闭包保存的旧计数）
       this.setData({
         'currentPost.commentCount': prevCount,
-        currentComments: this.data.currentComments.filter(c => c._id !== newComment._id)
+        currentComments: this.data.currentComments.filter(c => c._id !== newComment._id),
+        commentSending: false
       })
       if (postIndex !== -1) {
         this.setData({

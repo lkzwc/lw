@@ -249,7 +249,7 @@
         bindconfirm="onSendComment"
         adjust-position="{{true}}"
       />
-      <view class="comment-send-btn {{commentInput.trim() ? '' : 'disabled'}}" catchtap="onSendComment">
+      <view class="comment-send-btn {{canSendComment && !commentSending ? '' : 'disabled'}}" catchtap="onSendComment">
         <text>发送</text>
       </view>
     </view>
