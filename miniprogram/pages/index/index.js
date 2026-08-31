@@ -24,7 +24,7 @@ Page({
     // 第一行：三个一键
     row1Menus: [
       { id: 'property', name: '一键物业', icon: 'icon-wuyebaoxiu' },
-      { id: 'manager', name: '一键楼管', icon: 'icon-kefu' },
+      { id: 'activity', name: '活动', icon: 'icon-jiduhuodong' },
       { id: 'phonebook', name: '电话本', icon: 'icon-bangzhuzhongxin' }
     ],
     
@@ -204,25 +204,13 @@ Page({
       return
     }
 
-    // 一键楼管：拨打楼管服务电话
-    if (id === 'manager') {
-      wx.makePhoneCall({
-        phoneNumber: '02983584509',
-        fail: (err) => {
-          if (err.errMsg !== 'makePhoneCall:fail cancel' && err.errMsg !== 'makePhoneCall:fail user cancel') {
-            util.showToast('拨打失败，请手动拨打 029-83584509')
-          }
-        }
-      })
-      return
-    }
-
     const routes = {
       'discuss': '/pages/discuss/discuss',
       'carpool': '/pages/carpool/carpool',
       'timeline': '/pages/timeline/timeline',
       'skill': '/pages/skill-wall/skill-wall',
-      'phonebook': '/pages/phonebook/phonebook'
+      'phonebook': '/pages/phonebook/phonebook',
+      'activity': '/pages/activity/activity'
     }
     
     // 60秒知天下 → 新闻页（云函数抓取 + 原生渲染）
