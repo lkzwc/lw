@@ -91,7 +91,7 @@ async function sendAndRecord({ postId, type, toOpenid, fromOpenid, templateId, d
  * 有人评论帖子 → 通知帖子作者
  * 去重：同帖同作者 30 分钟内只通知一次（只统计发送成功的）
  */
-async function notifyPostAuthorOnComment({ post, postId, content, myOpenid }) {
+async function notifyPostAuthorOnComment({ post, postId, content, myOpenid, myNickName }) {
   console.log('[notify] 触发评论通知', { postId, to: post && post._openid, from: myOpenid })
   if (!post || !post._openid) {
     console.warn('[notify] 跳过：帖子缺少 _openid', post && Object.keys(post))
@@ -131,10 +131,12 @@ async function notifyPostAuthorOnComment({ post, postId, content, myOpenid }) {
     toOpenid: post._openid,
     fromOpenid: myOpenid || '',
     templateId,
+    // 新评论模板：评论内容/评论时间/评论用户/帖子内容/备注
     data: buildTemplateData('comment', {
-      title: getPostTitle(post.content),
       content: truncateField(content, 20),
-      time: new Date()
+      time: new Date(),
+      name: truncateField(myNickName || '邻居', 20),
+      title: getPostTitle(post.content)
     }),
     page: `/pages/post-detail/post-detail?id=${postId}`
   })
@@ -143,7 +145,7 @@ async function notifyPostAuthorOnComment({ post, postId, content, myOpenid }) {
 /**
  * 有人回复某条评论 → 通知被回复的评论者
  */
-async function notifyCommentAuthorOnReply({ post, postId, replyTo, content, myOpenid }) {
+async function notifyCommentAuthorOnReply({ post, postId, replyTo, content, myOpenid, myNickName }) {
   if (!replyTo || !replyTo._openid) return
   if (replyTo._openid === myOpenid) return // 自己回复自己不通知
 
@@ -156,9 +158,11 @@ async function notifyCommentAuthorOnReply({ post, postId, replyTo, content, myOp
     toOpenid: replyTo._openid,
     fromOpenid: myOpenid || '',
     templateId,
+    // 评论回复模板：原评论/回复内容/回复者/时间
     data: buildTemplateData('commentReply', {
-      title: getPostTitle(post && post.content),
+      original: truncateField((replyTo && replyTo.content) || '原评论', 20),
       content: truncateField(content, 20),
+      name: truncateField(myNickName || '邻居', 20),
       time: new Date()
     }),
     page: `/pages/post-detail/post-detail?id=${postId}`

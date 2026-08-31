@@ -3,6 +3,7 @@ const app = getApp()
 const util = require('../../utils/util')
 const config = require('../../utils/config')
 const subscribe = require('../../utils/subscribe') // 订阅消息囤票模块
+const { buildTemplateData } = require('../../utils/templateData')
 const dayjs = require('dayjs')
 const api = require('../../utils/api')
 const image = require('../../utils/image')
@@ -291,11 +292,12 @@ Page({
                 data: {
                   activityId: this.data.id,
                   templateId: cancelTemplateId,
-                  data: {
-                    thing1: { value: activity.title || '活动' },
-                    thing2: { value: '活动已取消' },
-                    time3: { value: util.formatTime(new Date()) }
-                  },
+                  // 活动取消模板：活动名称 thing6 / 发起人 name3 / 备注 thing4
+                  data: buildTemplateData('activityCancel', {
+                    title: activity.title || '活动',
+                    name: (app.globalData.userInfo || {}).nickName || '发起人',
+                    content: '活动已取消，请知悉'
+                  }),
                   page: `/pages/activity-detail/activity-detail?id=${this.data.id}`
                 }
               }).then(r => {

@@ -484,11 +484,13 @@ Page({
 
       // 通知帖子作者 + 被回复的评论者（fire-and-forget，notify 内部自动跳过自己）
       const myOpenid = app.globalData.openid
+      const myNickName = (app.globalData.userInfo || {}).nickName || '邻居'
       notify.notifyPostAuthorOnComment({
         post: this.data.currentPost,
         postId,
         content,
-        myOpenid
+        myOpenid,
+        myNickName
       })
       if (replyTo) {
         notify.notifyCommentAuthorOnReply({
@@ -496,7 +498,8 @@ Page({
           postId,
           replyTo,
           content,
-          myOpenid
+          myOpenid,
+          myNickName
         })
       }
     } catch (err) {

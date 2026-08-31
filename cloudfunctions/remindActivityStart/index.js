@@ -38,12 +38,6 @@ function todayStr() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
 
-// 当前时间串 YYYY-MM-DD HH:mm（北京时间）
-function nowStr() {
-  const d = new Date(Date.now() + 8 * 60 * 60 * 1000)
-  return d.toISOString().slice(0, 16).replace('T', ' ')
-}
-
 exports.main = async () => {
   if (!TEMPLATE_ID) {
     return { success: false, errMsg: '未配置活动提醒模板 ID' }
@@ -74,15 +68,30 @@ exports.main = async () => {
     const results = []
     for (const activity of activities) {
       try {
+        // 查发起人昵称（主理人字段）
+        let creatorName = '活动发起人'
+        try {
+          const u = await db.collection('users')
+            .where({ _openid: activity._openid })
+            .field({ nickName: true })
+            .limit(1)
+            .get()
+          if (u.data[0] && u.data[0].nickName) creatorName = u.data[0].nickName
+        } catch (e) { /* 查不到用默认 */ }
+
         const pushRes = await cloud.callFunction({
           name: 'notifyActivityUsers',
           data: {
             activityId: activity._id,
             templateId: TEMPLATE_ID,
+            // 活动开始模板：活动名称 thing1 / 开始时间 date5 / 结束时间 date6 / 活动地点 thing8 / 主理人 thing10
+            // （活动只有日期粒度，结束时间用同日兜底）
             data: {
               thing1: { value: truncate(activity.title) },
-              thing2: { value: truncate(`${activity.date}${activity.location ? ' ' + activity.location : ''}`) },
-              time3: { value: nowStr() }
+              date5: { value: activity.date || today },
+              date6: { value: activity.date || today },
+              thing8: { value: truncate(activity.location || '详见活动页') },
+              thing10: { value: truncate(creatorName, 10) }
             },
             page: `/pages/activity-detail/activity-detail?id=${activity._id}`
           }

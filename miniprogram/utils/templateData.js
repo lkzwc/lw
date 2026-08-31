@@ -28,8 +28,16 @@ function buildTemplateData(templateKey, valueMap, fallback = '查看详情') {
     const field = fields[semantic]
     let v = valueMap[semantic]
 
+    // 无对应数据时按字段类型兜底：date/time 填任意字符串会报 47003
     if (v === undefined || v === null || v === '') {
-      data[field] = { value: fallback }
+      const now = new Date()
+      if (field.startsWith('date')) {
+        data[field] = { value: util.formatDate(now, 'YYYY-MM-DD') }
+      } else if (field.startsWith('time')) {
+        data[field] = { value: util.formatDate(now, 'HH:mm') }
+      } else {
+        data[field] = { value: fallback }
+      }
       return
     }
 

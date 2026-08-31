@@ -4,6 +4,7 @@ const api = require('../../../utils/api')
 const util = require('../../../utils/util')
 const config = require('../../../utils/config')
 const sysLog = require('../../../utils/systemLog')
+const { buildTemplateData } = require('../../../utils/templateData')
 
 Page({
   data: {
@@ -179,19 +180,17 @@ Page({
       
       // 公告首次发布 → 异步调用云函数批量推送订阅消息
       if (shouldPush && config.subscribeTemplates.noticePublish) {
-        const now = new Date()
-        const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-
         wx.cloud.callFunction({
           name: 'sendBatchNotice',
           data: {
             templateId: config.subscribeTemplates.noticePublish,
             noticeId: noticeId,
-            data: {
-              thing1: { value: title.trim() },
-              thing2: { value: content.trim().slice(0, 20) },
-              time3: { value: timeStr }
-            }
+            // 公告模板：公告标题 thing3 / 温馨提示 thing4 / 发布时间 time1
+            data: buildTemplateData('noticePublish', {
+              title: title.trim(),
+              extra1: '请邻里们留意查看',
+              time: new Date()
+            })
           }
         }).then(res => {
           const r = res.result || {}

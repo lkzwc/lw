@@ -310,22 +310,26 @@ Page({
 
   // 发送评论通知给帖子作者
   sendReplyNotification: function (commentContent) {
+    const userInfo = app.globalData.userInfo || {}
     notify.notifyPostAuthorOnComment({
       post: this.data.post,
       postId: this.data.postId,
       content: commentContent,
-      myOpenid: app.globalData.openid
+      myOpenid: app.globalData.openid,
+      myNickName: userInfo.nickName || '邻居'
     })
   },
 
   // 发送回复通知给被回复的评论者
   sendReplyToCommentNotification: function (commentContent) {
+    const userInfo = app.globalData.userInfo || {}
     notify.notifyCommentAuthorOnReply({
       post: this.data.post,
       postId: this.data.postId,
       replyTo: this.data.replyTo,
       content: commentContent,
-      myOpenid: app.globalData.openid
+      myOpenid: app.globalData.openid,
+      myNickName: userInfo.nickName || '邻居'
     })
   },
 
