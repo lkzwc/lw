@@ -42,10 +42,14 @@ exports.main = async (event, context) => {
     return { success: false, errCode: -1, errMsg: '不能给自己发通知' }
   }
 
-  // thing 类型字段截断保护（微信限制 20 字符）
+  // 字段长度保护：thing 类型限 20 字符，name 类型限 10 字符
   for (const key of Object.keys(data)) {
-    if (key.startsWith('thing') && data[key].value && data[key].value.length > 20) {
+    if (!data[key] || typeof data[key].value !== 'string') continue
+    if (key.startsWith('thing') && data[key].value.length > 20) {
       data[key].value = data[key].value.slice(0, 19) + '…'
+    }
+    if (key.startsWith('name') && data[key].value.length > 10) {
+      data[key].value = data[key].value.slice(0, 9) + '…'
     }
   }
 

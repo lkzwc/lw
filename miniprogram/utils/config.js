@@ -100,5 +100,36 @@ module.exports = {
      * 状态：✅ 已配置
      */
     activityCancel: 'uSGA1DJy0Z9fNYdCQdnFovXMZ_94JB4b9HN3CQNqMEA'
+  },
+
+  /**
+   * 订阅消息模板字段映射（发送时按此构造 data）
+   *
+   * 每个模板的字段名以微信公众平台「订阅消息 → 我的模板 → 详情」里
+   * 显示的关键词为准（如 thing1 / name1 / time3 / date2 / character_string4）。
+   * 字段名不匹配会报错 47003（argument invalid）。
+   *
+   * 三个值按顺序对应：第1个=标题/主题，第2个=内容/昵称，第3个=时间
+   *
+   * 字段类型字符限制：thing≤20 字符，name≤10 字符，超出自动截断
+   * （在 sendSubscribeMessage 云函数里统一处理）
+   */
+  subscribeTemplateFields: {
+    // 评论通知：帖子标题 / 评论内容 / 评论时间
+    comment: ['thing1', 'thing2', 'time3'],
+    // 点赞通知：点赞人昵称 / 被赞内容 / 点赞时间
+    // ⚠️ 已知该模板第1个字段是 name1（47003 报错确认），语义为点赞人；
+    //    其余字段名待核对公众平台「我的模板 → 详情」后修正
+    like: ['name1', 'thing2', 'time3'],
+    // 评论回复通知：帖子标题 / 回复内容 / 回复时间
+    commentReply: ['thing1', 'thing2', 'time3'],
+    // 公告发布通知：公告标题 / 公告摘要 / 发布时间
+    noticePublish: ['thing1', 'thing2', 'time3'],
+    // 活动开始提醒：活动名称 / 时间地点 / 提醒时间
+    activityReminder: ['thing1', 'thing2', 'time3'],
+    // 活动报名通知：活动名称 / 报名人昵称 / 报名时间
+    activityJoin: ['thing1', 'thing2', 'time3'],
+    // 活动取消通知：活动名称 / 取消原因 / 取消时间
+    activityCancel: ['thing1', 'thing2', 'time3']
   }
 }
