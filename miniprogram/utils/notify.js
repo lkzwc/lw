@@ -92,8 +92,15 @@ async function sendAndRecord({ postId, type, toOpenid, fromOpenid, templateId, d
  * 去重：同帖同作者 30 分钟内只通知一次（只统计发送成功的）
  */
 async function notifyPostAuthorOnComment({ post, postId, content, myOpenid }) {
-  if (!post || !post._openid) return
-  if (post._openid === myOpenid) return // 自己评论自己不通知
+  console.log('[notify] 触发评论通知', { postId, to: post && post._openid, from: myOpenid })
+  if (!post || !post._openid) {
+    console.warn('[notify] 跳过：帖子缺少 _openid', post && Object.keys(post))
+    return
+  }
+  if (post._openid === myOpenid) {
+    console.log('[notify] 跳过：自己评论自己不通知')
+    return
+  }
 
   const templateId = config.subscribeTemplates.comment || config.subscribeTemplates.commentReply
   if (!templateId) return
@@ -109,9 +116,13 @@ async function notifyPostAuthorOnComment({ post, postId, content, myOpenid }) {
         createTime: db.command.gte(new Date(Date.now() - 30 * 60 * 1000))
       })
       .count()
-    if (recent.total > 0) return
+    if (recent.total > 0) {
+      console.log('[notify] 跳过：30 分钟内已通知过该作者')
+      return
+    }
   } catch (err) {
-    // notifications 表可能不存在，跳过去重直接发送
+    // notifications 表可能不存在或无权限，跳过去重直接发送
+    console.warn('[notify] 去重查询失败，直接发送', err.errCode, err.errMsg || err.message)
   }
 
   await sendAndRecord({
