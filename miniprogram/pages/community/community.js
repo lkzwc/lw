@@ -381,12 +381,18 @@ Page({
 
   // 关闭评论弹窗
   onCloseCommentDialog: function () {
+    // 清理评论防抖定时器，避免弹窗关闭后延迟触发提交
+    if (this._commentSendTimer) {
+      clearTimeout(this._commentSendTimer)
+      this._commentSendTimer = null
+    }
     wx.showTabBar()
     this.setData({
       showCommentDialog: false,
       currentPost: {},
       currentComments: [],
       commentInput: '',
+      canSendComment: false,
       replyTo: null
     })
   },
@@ -411,8 +417,8 @@ Page({
     }
   },
 
-  // 发送评论
-  onSendComment: async function (e) {
+  // 发送评论（防抖：多次点击仅最后一次生效，400ms 窗口）
+  onSendComment: function (e) {
     const content = this.data.commentInput.trim()
     if (!content) {
       util.showToast('请输入评论内容')
@@ -421,19 +427,30 @@ Page({
 
     if (!util.requireLogin('评论')) return
 
-    // 囤票：requestSubscribeMessage 只能由点击手势触发。
-    // 本函数同时绑定了 catchtap（发送按钮）和 bindconfirm（键盘发送键），
+    // 囤票：requestSubscribeMessage 只能由点击手势触发，
+    // 防抖延迟后会丢手势，故在本批次首次点击时同步请求。
     // bindconfirm 不是点击手势，调用会报错——仅 tap 来源时请求。
     // 键盘发送的用户在进入评论区时（onPostTap/onCommentBtnTap）已囤过票。
-    if (e && e.type === 'tap') {
+    if (e && e.type === 'tap' && !this._commentSendTimer) {
       subscribe.requestSubscribe(['commentReply'])
     }
+
+    clearTimeout(this._commentSendTimer)
+    this._commentSendTimer = setTimeout(() => {
+      this._commentSendTimer = null
+      this.doSendComment()
+    }, 400)
+  },
+
+  // 实际发送评论
+  doSendComment: async function () {
+    const content = this.data.commentInput.trim()
+    if (!content) return // 防抖窗口内用户可能已清空输入
 
     const postId = this.data.currentPost._id
     if (!postId) return
 
-    // 防重复提交：必须先于任何 await 置锁（内容安全检测是异步的）
-    if (this.data.commentSending) return
+    // commentSending 仅用于按钮禁用态展示
     this.setData({ commentSending: true })
 
     // 内容安全检测

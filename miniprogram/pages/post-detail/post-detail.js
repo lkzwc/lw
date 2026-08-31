@@ -35,6 +35,14 @@ Page({
     this.loadComments()
   },
 
+  onUnload: function () {
+    // 清理评论防抖定时器，避免页面销毁后延迟触发提交
+    if (this._sendTimer) {
+      clearTimeout(this._sendTimer)
+      this._sendTimer = null
+    }
+  },
+
   // 加载帖子详情
   loadPostDetail: async function () {
     try {
@@ -248,23 +256,32 @@ Page({
     this.setData({ replyTo: comment })
   },
 
-  // 提交评论
-  onSubmitComment: async function () {
+  // 提交评论（防抖：多次点击仅最后一次生效，400ms 窗口）
+  onSubmitComment: function () {
     if (!util.requireLogin('发表评论')) return
 
-    // 囤票：必须在点击上下文里同步调用（await 之后会丢失手势），
-    // 评论者囤「评论回复」票，别人回复时才能收到通知
-    subscribe.requestSubscribe(['commentReply'])
+    // 囤票：必须在点击手势的同步上下文里调用（防抖延迟后会丢手势）；
+    // 同一批连点只在首次请求，避免授权弹窗重复排队
+    if (!this._sendTimer) {
+      subscribe.requestSubscribe(['commentReply'])
+    }
 
+    clearTimeout(this._sendTimer)
+    this._sendTimer = setTimeout(() => {
+      this._sendTimer = null
+      this.doSubmitComment()
+    }, 400)
+  },
+
+  // 实际提交评论
+  doSubmitComment: async function () {
     const content = this.data.commentContent.trim()
     if (!content) {
       util.showToast('请输入评论内容')
       return
     }
 
-    // 防重复提交：必须先于任何 await 置锁
-    // （内容安全检测是异步的，锁放它后面双击会穿透）
-    if (this.data.submitting) return
+    // submitting 仅用于按钮禁用态展示；发送期间有 loading 遮罩拦截点击
     this.setData({ submitting: true })
 
     // 内容安全检测
