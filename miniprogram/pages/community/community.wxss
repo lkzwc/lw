@@ -451,6 +451,7 @@
 .comment-input-area {
   padding: 0;
   background: #FFFFFF;
+  transition: transform 0.2s ease;
 }
 
 .comment-input-row {

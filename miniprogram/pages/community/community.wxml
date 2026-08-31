@@ -235,8 +235,9 @@
 
   </view>
 
-  <!-- 底部输入区 — footer slot 固定底部，独立于滚动区 -->
-  <view slot="footer" class="comment-input-area">
+  <!-- 底部输入区 — footer slot 固定底部，独立于滚动区；
+       键盘弹起时整体上移（transform 不影响布局，评论列表高度不变） -->
+  <view slot="footer" class="comment-input-area" style="transform: translateY(-{{keyboardHeight}}px);">
     <view class="comment-input-row">
       <image class="comment-input-avatar" src="{{userAvatar || '/assets/icons/avatar.png'}}" mode="aspectFill"></image>
       <input
@@ -245,9 +246,10 @@
         value="{{commentInput}}"
         bindinput="onCommentInput"
         bindblur="onCommentBlur"
+        bindkeyboardheightchange="onKeyboardHeightChange"
         confirm-type="send"
         bindconfirm="onSendComment"
-        adjust-position="{{true}}"
+        adjust-position="{{false}}"
       />
       <view class="comment-send-btn {{canSendComment && !commentSending ? '' : 'disabled'}}" catchtap="onSendComment">
         <text>发送</text>

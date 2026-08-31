@@ -33,6 +33,7 @@ Page({
     replyTo: null,
     commentSending: false,
     canSendComment: false,
+    keyboardHeight: 0,
     userAvatar: '',
     // 实时识别的标签（输入 # 自动提取，最多3个）
     detectedTags: [],
@@ -393,6 +394,7 @@ Page({
       currentComments: [],
       commentInput: '',
       canSendComment: false,
+      keyboardHeight: 0,
       replyTo: null
     })
   },
@@ -414,6 +416,14 @@ Page({
   onCommentBlur: function () {
     if (!this.data.commentInput.trim()) {
       this.setData({ replyTo: null })
+    }
+  },
+
+  // 键盘高度变化：整体上移输入区（transform 不影响布局，评论列表高度不变）
+  onKeyboardHeightChange: function (e) {
+    const h = (e.detail && e.detail.height) || 0
+    if (h !== this.data.keyboardHeight) {
+      this.setData({ keyboardHeight: h })
     }
   },
 
